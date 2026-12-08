@@ -21,11 +21,13 @@ Flow Requests is a visual workflow builder for API testing and automation. Conne
 
 - **MCP server**: Register a saved automation as an MCP tool. An AI agent can call the tool with its declared inputs and execute the flow through the Flow Requests MCP server.
 
+- **External MCP servers**: Register a third-party MCP server over HTTP or stdio, import its tools, and expose them to AI agents through the same Flow Requests MCP endpoint.
+
 - **Connect AI agents**: Connect MCP-compatible clients—including Codex, Claude Code, OpenCode, and others—to run registered automations from an agent conversation.
 
 - **Convert automations into MCP tools**: Give each tool a name, description, and input schema, then make it available to connected MCP clients.
 
-- **MCP groups**: Scope an MCP client to a selected set of tools with its own revocable `mg_...` JWT API key. [Learn more](#mcp-groups).
+- **MCP groups**: Scope an MCP client to a selected set of tools with its own revocable `mg_...` JWT API key. Groups can mix built-in tools, flow tools, and tools imported from external MCP servers. [Learn more](#mcp-groups).
 
 - **Scheduled automations**: Schedule workflows with UTC cron expressions and manage their recurring executions from the workflows list.
 
@@ -120,7 +122,7 @@ For an AI-agent-oriented, step-by-step reference, see [Create a custom plugin](s
 
 ## Remote workflow runner
 
-Run saved Flow Requests workflows through a remote HTTP and MCP service. Saved flow data, including `envData`, is encrypted at rest with AES-256-GCM. Set `ENCRYPT_KEY` in the runner deployment to a stable 64-character hexadecimal key; generate one with `openssl rand -hex 32`. Keep the key private and unchanged, since encrypted flows cannot be read without it. Scheduled-flow processing is optional: set `QUEUE_DB_URL` in the runner deployment to start its scheduler and queue workers. If it is unset, the API runs without scheduled executions. See the [remote runner documentation](run-flow-request-remotely/README.MD) for configuration and Docker usage instructions.
+Run saved Flow Requests workflows through a remote HTTP and MCP service. Saved flow data, including `envData`, is encrypted at rest with AES-256-GCM. Set `ENCRYPT_KEY` in the runner deployment to a stable 64-character hexadecimal key; generate one with `openssl rand -hex 32`. Keep the key private and unchanged, since encrypted flows cannot be read without it. Scheduled-flow processing is optional: set `QUEUE_DB_URL` in the runner deployment to start its scheduler and queue workers. If it is unset, the API runs without scheduled executions. When a flow execution fails, MCP clients receive a structured tool error (`isError: true`) with the error message instead of an unhandled protocol error. See the [remote runner documentation](run-flow-request-remotely/README.MD) for configuration and Docker usage instructions.
 
 ## MCP groups
 
@@ -130,16 +132,35 @@ MCP groups let you give an AI client a limited view of the remote MCP server. Ea
 
 - The admin `API_KEY` exposes every tool and can manage groups.
 - An `mg_...` group token exposes only the tools selected for its group.
+- A group can include built-in tools, dynamic flow tools, and tools imported from external MCP servers.
 - Group tokens are HS256 JWTs with a one-year expiration. They are stored in PostgreSQL, so resetting a token or deleting its group revokes access immediately.
 
 ### Create and manage groups in the app
 
 1. Open **Flows → MCP Groups**.
 2. Enter the remote endpoint and admin API key, then select **Save**. The app stores this connection for its other remote features.
-3. Select **Create group**, enter a name, and choose the tools to expose. Use search to filter, **Select all** or **Clear** to adjust the selection, and the **built-in**/**dynamic** badges to tell tool types apart.
-4. Select **Create group**. Copy the `mg_...` token from the dialog and store it securely; it is shown only when the group is created or its token is reset.
+3. Optional: register an external MCP server so its tools are available for selection. See [Connect an external MCP server](#connect-an-external-mcp-server).
+4. Select **Create group**, enter a name, and choose the tools to expose. Use search to filter, **Select all** or **Clear** to adjust the selection, and the **built-in**/**dynamic** badges to tell tool types apart. Tools imported from external servers show their server name.
+5. Select **Create group**. Copy the `mg_...` token from the dialog and store it securely; it is shown only when the group is created or its token is reset.
 
 From the same page you can edit a group's name and tools, remove a single tool, reset its token, or delete the group.
+
+### Connect an external MCP server
+
+You can extend the available tools with tools from third-party MCP servers. Registering a server connects to it, lists its tools, and stores each one as a proxy entry in Flow Requests. When an AI agent calls an imported tool, Flow Requests forwards the call to that server. Imported tools are available in the MCP group tool picker, labeled with their server name.
+
+Register a server from the app's MCP server dialog, or with the admin-only `register_mcp_server` MCP tool. It accepts a `server_name`, a `transport` (`http` or `stdio`), and either a `url` (with optional `headers`) for HTTP or a `command` (with optional `args` and `env`) for stdio. The admin API key is required.
+
+Use the `list_mcp_flows` MCP tool to inspect what is registered. It returns both flow and proxy tools and accepts optional `server_name` and `name` filters (case-insensitive substring match).
+
+The same import is available over HTTP:
+
+```bash
+curl -X POST http://localhost:7000/mcp-servers/import-tools \
+  -H 'api-key: replace-with-a-secret-key' \
+  -H 'content-type: application/json' \
+  -d '{"server_name":"my-server","config":{"type":"http","url":"http://localhost:9000/mcp"}}'
+```
 
 ### Connect an MCP client
 
