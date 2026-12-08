@@ -29,6 +29,7 @@ import CreateMcpToolModal from "@/components/create-mcp-tool-modal";
 import ScheduleFlowModal from "@/components/schedule-flow-modal";
 import ListScheduledFlowsModal from "@/components/list-scheduled-flows-modal";
 import ListFormsModal from "@/components/list-forms-modal";
+import RegisterMcpServerModal from "@/components/register-mcp-server-modal";
 import useRemoteConfig, {
   getRemoteConfig,
   normalizeBaseUrl,
@@ -58,6 +59,7 @@ const WorkflowsList = () => {
   const [isListScheduledFlowsOpen, setIsListScheduledFlowsOpen] = useState(false);
   const [isListFormsOpen, setIsListFormsOpen] = useState(false);
   const [isCreateMcpOpen, setIsCreateMcpOpen] = useState(false);
+  const [isRegisterMcpServerOpen, setIsRegisterMcpServerOpen] = useState(false);
   const [selectedWorkflowForMcp, setSelectedWorkflowForMcp] = useState<any>(null);
   const [isScheduleFlowOpen, setIsScheduleFlowOpen] = useState(false);
   const [selectedWorkflowForSchedule, setSelectedWorkflowForSchedule] = useState<any>(null);
@@ -221,6 +223,10 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
       </Button>
       &nbsp;
       <Button onClick={() => setIsListMcpsOpen(true)}>List MCPS</Button>
+      &nbsp;
+      <Button onClick={() => setIsRegisterMcpServerOpen(true)} variant="outline">
+        Register MCP Server
+      </Button>
       &nbsp;
       <Button onClick={() => setIsListScheduledFlowsOpen(true)} variant="outline">
         Scheduled Flows
@@ -522,6 +528,10 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
       <ListFormsModal
         isOpen={isListFormsOpen}
         onClose={() => setIsListFormsOpen(false)}
+      />
+      <RegisterMcpServerModal
+        isOpen={isRegisterMcpServerOpen}
+        onClose={() => setIsRegisterMcpServerOpen(false)}
       />
     </div>
   );

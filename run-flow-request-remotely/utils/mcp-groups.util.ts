@@ -20,6 +20,7 @@ export type McpGroupView = Omit<McpGroup, "jwt_token">;
 export type AvailableMcpTool = {
   name: string;
   type: "built-in" | "dynamic";
+  server_name?: string | null;
 };
 
 export class McpGroupError extends Error {
@@ -53,15 +54,19 @@ export function toMcpGroupView(group: McpGroup): McpGroupView {
   return view;
 }
 
-async function getDynamicToolNames(): Promise<string[]> {
-  const rows = await getDb()("mcp_flows").select("name").orderBy("name");
-  return rows.map((row) => row.name as string);
+async function getDynamicToolNames(): Promise<Array<{ name: string; server_name: string | null }>> {
+  const rows = await getDb()("mcp_flows").select("name", "server_name").orderBy("name");
+  return rows.map((row) => ({
+    name: row.name as string,
+    server_name: (row.server_name as string | null) ?? null,
+  }));
 }
 
 async function getAvailableToolNameSet(): Promise<Set<string>> {
+  const dynamic = await getDynamicToolNames();
   return new Set([
     ...STATIC_TOOL_NAMES,
-    ...(await getDynamicToolNames()),
+    ...dynamic.map((row) => row.name),
   ]);
 }
 
@@ -116,9 +121,10 @@ export async function listAvailableMcpTools(): Promise<AvailableMcpTool[]> {
   const tools: AvailableMcpTool[] = STATIC_TOOL_NAMES.map((name) => ({
     name,
     type: "built-in",
+    server_name: null,
   }));
-  for (const name of await getDynamicToolNames()) {
-    tools.push({ name, type: "dynamic" });
+  for (const row of await getDynamicToolNames()) {
+    tools.push({ name: row.name, type: "dynamic", server_name: row.server_name });
   }
   return tools;
 }

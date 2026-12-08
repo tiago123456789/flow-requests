@@ -23,6 +23,8 @@ export const STATIC_TOOL_NAMES = [
   "list_mcp_groups",
   "revoke_mcp_group_token",
   "delete_mcp_group",
+  "register_mcp_server",
+  "list_mcp_flows",
 ];
 
 export function validateMcpFlowName(name: unknown): string | null {

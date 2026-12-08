@@ -129,6 +129,35 @@ export async function initDatabase() {
     console.log("Table mcp_flows already exists");
   }
 
+  // Migration: add config JSONB for proxy tools (idempotent).
+  if (!(await database.schema.hasColumn("mcp_flows", "config"))) {
+    await database.schema.raw(
+      `ALTER TABLE mcp_flows ADD COLUMN config JSONB`,
+    );
+    console.log("mcp_flows: added config column");
+  }
+  // Migration: add server_name for imported MCP server tools (idempotent).
+  if (!(await database.schema.hasColumn("mcp_flows", "server_name"))) {
+    await database.schema.raw(
+      `ALTER TABLE mcp_flows ADD COLUMN server_name VARCHAR(255)`,
+    );
+    console.log("mcp_flows: added server_name column");
+  }
+  // Migration: make flow_request_id nullable so proxy rows need no flow_request.
+  await database.schema.raw(`
+    ALTER TABLE mcp_flows
+      ALTER COLUMN flow_request_id DROP NOT NULL,
+      DROP CONSTRAINT IF EXISTS mcp_flows_flow_request_id_fkey
+  `);
+  await database.schema.raw(`
+    ALTER TABLE mcp_flows
+      ADD CONSTRAINT mcp_flows_flow_request_id_fkey
+        FOREIGN KEY (flow_request_id)
+        REFERENCES flow_requests(id)
+        ON DELETE CASCADE
+        NOT VALID
+  `);
+
   const mcpGroupsExists = await database.schema.hasTable("mcp_groups");
   if (!mcpGroupsExists) {
     await database.schema.raw(`

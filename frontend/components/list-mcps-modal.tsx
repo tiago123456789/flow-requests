@@ -154,7 +154,23 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
                   return (
                     <div key={tool.id} className="border rounded-lg p-4 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-semibold">{tool.name}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-semibold">{tool.name}</p>
+                          {tool.kind === "proxy" ? (
+                            <span className="inline-flex items-center rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
+                              proxy
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+                              flow
+                            </span>
+                          )}
+                          {tool.server_name && (
+                            <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                              {tool.server_name}
+                            </span>
+                          )}
+                        </div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-muted-foreground">
                             {new Date(tool.created_at).toLocaleString()}
@@ -175,9 +191,15 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
                         {tool.description}
                       </p>
                       <p className="text-xs font-mono break-all">id: {tool.id}</p>
-                      <p className="text-xs font-mono break-all">
-                        flow_request_id: {tool.flow_request_id}
-                      </p>
+                      {tool.flow_request_id ? (
+                        <p className="text-xs font-mono break-all">
+                          flow_request_id: {tool.flow_request_id}
+                        </p>
+                      ) : (
+                        <p className="text-xs font-mono text-muted-foreground">
+                          flow_request_id: —
+                        </p>
+                      )}
                       {tool.flow_name && (
                         <p className="text-xs font-mono break-all">
                           flow_name: {tool.flow_name}

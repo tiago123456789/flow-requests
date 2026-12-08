@@ -28,15 +28,23 @@ export default function (mcpServer: McpServer, createLoggedTool: any) {
 
 
             const flowData = await getFlowRequestExecutionData(flowRequest);
-            await run(
-                body,
-                body,
-                body,
-                flowData.plugins,
-                flowData.flow,
-                id,
-                flowRequest.name ?? null,
-            );
+            try {
+                await run(
+                    body,
+                    body,
+                    body,
+                    flowData.plugins,
+                    flowData.flow,
+                    id,
+                    flowRequest.name ?? null,
+                );
+            } catch (error) {
+                const err = error instanceof Error ? error : new Error(String(error));
+                return {
+                    isError: true,
+                    content: [{ type: "text", text: err.message }],
+                };
+            }
 
             return {
                 content: [{ type: "text", text: `Flow request runned!` }],
