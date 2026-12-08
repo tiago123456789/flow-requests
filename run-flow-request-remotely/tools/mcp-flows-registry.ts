@@ -124,22 +124,30 @@ export async function syncMcpFlowTools(
         }
 
         const flowData = await getFlowRequestExecutionData(flowRequest);
-        const workflowEngine = await run(
-          body || {},
-          body || {},
-          body || {},
-          flowData.plugins,
-          flowData.flow,
-          flowRequestId,
-          flowRequest.name ?? null,
-        );
+        try {
+          const workflowEngine = await run(
+            body || {},
+            body || {},
+            body || {},
+            flowData.plugins,
+            flowData.flow,
+            flowRequestId,
+            flowRequest.name ?? null,
+          );
 
-        return {
-          content: [{
-            type: "text",
-            text: JSON.stringify(workflowEngine.getState().steps),
-          }],
-        };
+          return {
+            content: [{
+              type: "text",
+              text: JSON.stringify(workflowEngine.getState().steps),
+            }],
+          };
+        } catch (error) {
+          const err = error instanceof Error ? error : new Error(String(error));
+          return {
+            isError: true,
+            content: [{ type: "text", text: err.message }],
+          };
+        }
       });
     }
 
