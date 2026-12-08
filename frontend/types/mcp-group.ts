@@ -3,6 +3,7 @@ export type McpToolType = "built-in" | "dynamic";
 export interface AvailableMcpTool {
   name: string;
   type: McpToolType;
+  server_name?: string | null;
 }
 
 export interface McpGroup {

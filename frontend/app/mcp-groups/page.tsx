@@ -130,7 +130,11 @@ export default function McpGroupsPage() {
       return left.name.localeCompare(right.name);
     });
     if (!search) return sorted;
-    return sorted.filter((tool) => tool.name.toLowerCase().includes(search));
+    return sorted.filter(
+      (tool) =>
+        tool.name.toLowerCase().includes(search) ||
+        (tool.server_name?.toLowerCase().includes(search) ?? false)
+    );
   }, [availableTools, toolSearch]);
 
   const handleSaveConfig = () => {
@@ -564,7 +568,7 @@ export default function McpGroupsPage() {
                 <Input
                   className="pl-9"
                   type="search"
-                  placeholder="Search tools"
+                  placeholder="Search tools or server name"
                   value={toolSearch}
                   onChange={(event) => setToolSearch(event.target.value)}
                 />
@@ -603,6 +607,14 @@ export default function McpGroupsPage() {
                             >
                               {tool.type}
                             </Badge>
+                            {tool.server_name && (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] text-muted-foreground"
+                              >
+                                {tool.server_name}
+                              </Badge>
+                            )}
                           </span>
                           <span
                             className={cn(

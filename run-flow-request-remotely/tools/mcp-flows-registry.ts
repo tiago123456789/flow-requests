@@ -2,6 +2,11 @@ import { getDb } from "../db/knex.ts";
 import { run } from "../utils/execute-flow.util.ts";
 import { buildZodRawShape } from "../utils/build-zod-schema.util.ts";
 import { getFlowRequestExecutionData } from "../utils/flow-request-data.util.ts";
+import {
+  connectMcpClient,
+  disconnectMcpClient,
+  type McpProxyConfig,
+} from "../utils/mcp-proxy-client.util.ts";
 import type { McpServer } from "npm:@modelcontextprotocol/sdk/server/mcp.js";
 import type { RegisteredTool } from "npm:@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -60,49 +65,83 @@ export async function syncMcpFlowTools(
       continue;
     }
 
-    const flowRequestId = row.flow_request_id as string;
+    const flowRequestId = row.flow_request_id as string | null;
     const description = row.description as string;
+    const proxyConfig = row.config as McpProxyConfig & { tool_name: string } | null;
 
-    const handler = createLoggedTool(name, async (body: Record<string, any>) => {
-      console.log("body =>", body)
-      const dbInner = getDb();
-      const flowRequest = await dbInner("flow_requests")
-        .where("id", flowRequestId)
-        .first();
+    let handler: (args: any) => Promise<any>;
 
-      if (!flowRequest) {
+    if (proxyConfig) {
+      // ── Proxy branch: forward the call to the third-party MCP server ──────
+      handler = createLoggedTool(name, async (body: Record<string, any>) => {
+        let client;
+        try {
+          client = await connectMcpClient(proxyConfig);
+          const result = await client.callTool({
+            name: proxyConfig.tool_name,
+            arguments: body ?? {},
+          });
+          return result;
+        } catch (error: any) {
+          console.error(`[MCP-PROXY] Tool "${name}" call failed:`, error);
+          return {
+            isError: true,
+            content: [{
+              type: "text",
+              text: `Proxy call to "${name}" failed: ${error?.message ?? String(error)}`,
+            }],
+          };
+        } finally {
+          if (client) await disconnectMcpClient(client);
+        }
+      });
+    } else {
+      // ── Flow branch: run the local flow request ───────────────────────────
+      handler = createLoggedTool(name, async (body: Record<string, any>) => {
+        if (!flowRequestId) {
+          return {
+            isError: true,
+            content: [{
+              type: "text",
+              text: `Tool "${name}" has no flow_request_id and no proxy config.`,
+            }],
+          };
+        }
+
+        const dbInner = getDb();
+        const flowRequest = await dbInner("flow_requests")
+          .where("id", flowRequestId)
+          .first();
+
+        if (!flowRequest) {
+          return {
+            isError: true,
+            content: [{
+              type: "text",
+              text: `Flow request ${flowRequestId} not found for tool "${name}"!`,
+            }],
+          };
+        }
+
+        const flowData = await getFlowRequestExecutionData(flowRequest);
+        const workflowEngine = await run(
+          body || {},
+          body || {},
+          body || {},
+          flowData.plugins,
+          flowData.flow,
+          flowRequestId,
+          flowRequest.name ?? null,
+        );
+
         return {
-          isError: true,
           content: [{
             type: "text",
-            text: `Flow request ${flowRequestId} not found for tool "${name}"!`,
+            text: JSON.stringify(workflowEngine.getState().steps),
           }],
         };
-      }
-
-      console.log("@@@@@@@@@@@@@@@@@@@@")
-      console.log("@@@@@@@@@@@@@@@@@@@@")
-      console.log("@@@@@@@@@@@@@@@@@@@@")
-      console.log("@@@@@@@@@@@@@@@@@@@@")
-
-      const flowData = await getFlowRequestExecutionData(flowRequest);
-      const workflowEngine = await run(
-        body || {},
-        body || {},
-        body || {},
-        flowData.plugins,
-        flowData.flow,
-        flowRequestId,
-        flowRequest.name ?? null,
-      );
-
-      return {
-        content: [{
-          type: "text",
-          text: JSON.stringify(workflowEngine.getState().steps),
-        }],
-      };
-    });
+      });
+    }
 
     const existing = dynamicTools.get(name);
     if (existing) {

@@ -17,6 +17,8 @@ import createScheduledFlow from "./create-scheduled-flow.tool.ts";
 import listMcpGroups from "./list-mcp-groups.tool.ts";
 import revokeMcpGroupToken from "./revoke-mcp-group-token.tool.ts";
 import deleteMcpGroup from "./delete-mcp-group.tool.ts";
+import registerMcpServer from "./register-mcp-server.tool.ts";
+import listMcpFlows from "./list-mcp-flows.tool.ts";
 import { syncMcpFlowTools } from "./mcp-flows-registry.ts";
 import { McpServer } from "npm:@modelcontextprotocol/sdk/server/mcp.js";
 import type {
@@ -47,6 +49,8 @@ const toolRegistrars = new Map<string, ToolRegistrar>([
   ["list_mcp_groups", listMcpGroups],
   ["revoke_mcp_group_token", revokeMcpGroupToken],
   ["delete_mcp_group", deleteMcpGroup],
+  ["register_mcp_server", registerMcpServer],
+  ["list_mcp_flows", listMcpFlows],
 ]);
 
 export function createLoggedTool(

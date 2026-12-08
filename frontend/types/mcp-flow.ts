@@ -10,8 +10,10 @@ export interface McpFlow {
   name: string;
   description: string;
   schema: string | McpFlowSchemaEntry[];
-  flow_request_id: string;
+  flow_request_id: string | null;
   flow_name: string | null;
+  server_name?: string | null;
+  kind?: "flow" | "proxy";
   created_at: string;
   updated_at: string;
 }

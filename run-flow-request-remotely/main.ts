@@ -16,6 +16,10 @@ import {
 } from "./tools/index.ts";
 import { syncMcpFlowTools } from "./tools/mcp-flows-registry.ts";
 import { validateMcpFlowPayload } from "./utils/validate-mcp-flow.util.ts";
+import {
+  validateMcpProxyConfig,
+  importToolsFromServer,
+} from "./utils/mcp-proxy-client.util.ts";
 import { buildZodRawShape } from "./utils/build-zod-schema.util.ts";
 import { getFlowRequestExecutionData } from "./utils/flow-request-data.util.ts";
 import { getLatestFlowLogs } from "./utils/flow-logs.util.ts";
@@ -520,8 +524,36 @@ app.post("/mcp-flows", async (c) => {
   return c.json({ id: result[0].id, refresh_required: true }, 201);
 });
 
-app.get("/mcp-flows", async (c) => {
+app.post("/mcp-servers/import-tools", async (c) => {
   const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const body = await c.req.json().catch(() => null);
+  if (typeof body !== "object" || body === null) {
+    return c.json({ error: "invalid body" }, 400);
+  }
+
+  const configError = validateMcpProxyConfig(body.config);
+  if (configError) return c.json({ error: configError }, 400);
+
+  const serverName = typeof body.server_name === "string" ? body.server_name.trim() : "";
+  if (!serverName) return c.json({ error: "server_name is required" }, 400);
+  if (serverName.length > 255) return c.json({ error: "server_name must be 255 characters or fewer" }, 400);
+
+  try {
+    const result = await importToolsFromServer(body.config, serverName);
+    await syncMcpFlowTools(mcpServer, createLoggedTool);
+    return c.json(result, 200);
+  } catch (error: any) {
+    console.error("[MCP-PROXY] import-tools failed:", error);
+    return c.json(
+      { error: error?.message || "Failed to connect or import tools" },
+      502,
+    );
+  }
+});
+
+app.get("/mcp-flows", async (c) => {  const unauthorized = checkApiKey(c);
   if (unauthorized) return unauthorized;
 
   const db = getDb();
@@ -529,6 +561,7 @@ app.get("/mcp-flows", async (c) => {
     .select(
       "mcp_flows.*",
       "flow_requests.name as flow_name",
+      db.raw(`CASE WHEN mcp_flows.config IS NOT NULL THEN 'proxy' ELSE 'flow' END as kind`),
     )
     .leftJoin("flow_requests", "mcp_flows.flow_request_id", "flow_requests.id")
     .orderBy("mcp_flows.created_at", "desc");
@@ -550,7 +583,10 @@ app.get("/mcp-flows/:id", async (c) => {
   const db = getDb();
   const row = await db("mcp_flows").where("id", c.req.param("id")).first();
   if (!row) return c.json({ error: "mcp_flow not found" }, 404);
-  return c.json(row);
+  return c.json({
+    ...row,
+    kind: row.config != null ? "proxy" : "flow",
+  });
 });
 
 app.put("/mcp-flows/:id", async (c) => {
