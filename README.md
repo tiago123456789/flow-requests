@@ -151,6 +151,43 @@ You can extend the available tools with tools from third-party MCP servers. Regi
 
 Register a server from the app's MCP server dialog, or with the admin-only `register_mcp_server` MCP tool. It accepts a `server_name`, a `transport` (`http`, `stdio`, or `openapi`), and either a `url` (with optional `headers`) for HTTP or a `command` (with optional `args` and `env`) for stdio. The admin API key is required.
 
+#### Run stdio MCP servers with npx, uvx, or Docker
+
+Many MCP servers are published as command-line programs that speak stdio. The remote runner starts the command as a subprocess and talks to it over standard input and output. Register one with `transport: "stdio"`, a `command`, and optional `args` and `env`.
+
+The runner image already includes Node.js (`npx`), `uv` (`uvx`), and the Docker CLI, so any of these launchers work:
+
+| Launcher | `command` | Example `args` |
+| --- | --- | --- |
+| Node.js package | `npx` | `["-y", "@modelcontextprotocol/server-filesystem", "/data"]` |
+| Python package | `uvx` | `["mcp-server-time"]` |
+| Docker image | `docker` | `["run", "-i", "--rm", "ghcr.io/example/my-mcp-server:latest"]` |
+
+For example, to register a Python stdio server:
+
+```json
+{
+  "server_name": "time",
+  "transport": "stdio",
+  "command": "uvx",
+  "args": ["mcp-server-time"]
+}
+```
+
+Pass secrets such as API tokens through `env` instead of hard-coding them in `args`.
+
+Docker-based stdio servers run as sibling containers, so the runner container must be able to reach the host's Docker daemon. Mount the Docker socket when you start it:
+
+```bash
+docker run -d --name test_run_remotely \
+  -p 7000:7000 \
+  --env-file .env \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  docker.io/tiagorosadacost/run-flow-request-remotely-test:latest
+```
+
+The socket mount gives the container control over the host's Docker daemon, so this setup is best suited to a VPS or another machine you fully control, not a shared host. If you only use `npx` or `uvx` servers, you can omit the mount.
+
 #### Register from an OpenAPI spec
 
 The dialog also accepts an **OpenAPI** spec URL as a shortcut. Select the **OpenAPI** transport, paste the URL of an OpenAPI / Swagger JSON spec, and optionally add request headers. On submit, Flow Requests runs [`@tyk-technologies/api-to-mcp`](https://www.npmjs.com/package/@tyk-technologies/api-to-mcp) on the remote runner to convert the spec into MCP tools and import them.
