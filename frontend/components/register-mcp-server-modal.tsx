@@ -31,7 +31,7 @@ const RegisterMcpServerModal = ({
 }: RegisterMcpServerModalProps) => {
   const { baseUrl, apiKey, setBaseUrl, setApiKey, load } = useRemoteConfig();
 
-  const [transportType, setTransportType] = useState<"http" | "stdio">("http");
+  const [transportType, setTransportType] = useState<"http" | "stdio" | "openapi">("http");
 
   // Server name
   const [serverName, setServerName] = useState("");
@@ -44,6 +44,10 @@ const RegisterMcpServerModal = ({
   const [stdioCommand, setStdioCommand] = useState("");
   const [stdioArgs, setStdioArgs] = useState("");
   const [stdioEnv, setStdioEnv] = useState("");
+
+  // OpenAPI fields
+  const [openApiUrl, setOpenApiUrl] = useState("");
+  const [openApiHeaders, setOpenApiHeaders] = useState("");
 
   const [isImporting, setIsImporting] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
@@ -59,6 +63,8 @@ const RegisterMcpServerModal = ({
       setStdioCommand("");
       setStdioArgs("");
       setStdioEnv("");
+      setOpenApiUrl("");
+      setOpenApiHeaders("");
     }
   }, [isOpen, load]);
 
@@ -127,6 +133,18 @@ const RegisterMcpServerModal = ({
       const headers = parseJsonField(httpHeaders, "Headers");
       if (headers === null) return;
       config = { type: "http", url: httpUrl.trim(), ...(Object.keys(headers).length > 0 && { headers }) };
+    } else if (transportType === "openapi") {
+      if (!openApiUrl.trim()) {
+        toast.error("Spec URL is required for OpenAPI transport");
+        return;
+      }
+      const headers = parseJsonField(openApiHeaders, "Headers");
+      if (headers === null) return;
+      const args = ["-y", "@tyk-technologies/api-to-mcp@latest", "--spec", openApiUrl.trim()];
+      if (Object.keys(headers).length > 0) {
+        args.push(`--headers=${JSON.stringify(headers)}`);
+      }
+      config = { type: "stdio", command: "npx", args };
     } else {
       if (!stdioCommand.trim()) {
         toast.error("Command is required for stdio transport");
@@ -245,6 +263,14 @@ const RegisterMcpServerModal = ({
               >
                 Stdio
               </Button>
+              <Button
+                type="button"
+                variant={transportType === "openapi" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setTransportType("openapi")}
+              >
+                OpenAPI
+              </Button>
             </div>
           </div>
 
@@ -324,6 +350,43 @@ const RegisterMcpServerModal = ({
                   rows={2}
                   value={stdioEnv}
                   onChange={(e) => setStdioEnv(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* OpenAPI fields */}
+          {transportType === "openapi" && (
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor="reg-mcp-openapi-url">
+                  Spec URL <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="reg-mcp-openapi-url"
+                  type="text"
+                  placeholder="https://petstore3.swagger.io/api/v3/openapi.json"
+                  value={openApiUrl}
+                  onChange={(e) => setOpenApiUrl(e.target.value)}
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  URL to an OpenAPI / Swagger spec. The spec is fetched and converted to MCP tools using{" "}
+                  <code className="font-mono">@tyk-technologies/api-to-mcp</code>.
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="reg-mcp-openapi-headers">
+                  Headers{" "}
+                  <span className="text-xs text-muted-foreground">
+                    (optional JSON object)
+                  </span>
+                </Label>
+                <Textarea
+                  id="reg-mcp-openapi-headers"
+                  placeholder={'{"X-Api-Version": "1.0.0"}'}
+                  rows={3}
+                  value={openApiHeaders}
+                  onChange={(e) => setOpenApiHeaders(e.target.value)}
                 />
               </div>
             </div>
