@@ -21,7 +21,7 @@ Flow Requests is a visual workflow builder for API testing and automation. Conne
 
 - **MCP server**: Register a saved automation as an MCP tool. An AI agent can call the tool with its declared inputs and execute the flow through the Flow Requests MCP server.
 
-- **External MCP servers**: Register a third-party MCP server over HTTP or stdio, import its tools, and expose them to AI agents through the same Flow Requests MCP endpoint.
+- **External MCP servers**: Register a third-party MCP server over HTTP, stdio, or an OpenAPI spec URL, import its tools, and expose them to AI agents through the same Flow Requests MCP endpoint.
 
 - **Connect AI agents**: Connect MCP-compatible clients—including Codex, Claude Code, OpenCode, and others—to run registered automations from an agent conversation.
 
@@ -149,7 +149,21 @@ From the same page you can edit a group's name and tools, remove a single tool, 
 
 You can extend the available tools with tools from third-party MCP servers. Registering a server connects to it, lists its tools, and stores each one as a proxy entry in Flow Requests. When an AI agent calls an imported tool, Flow Requests forwards the call to that server. Imported tools are available in the MCP group tool picker, labeled with their server name.
 
-Register a server from the app's MCP server dialog, or with the admin-only `register_mcp_server` MCP tool. It accepts a `server_name`, a `transport` (`http` or `stdio`), and either a `url` (with optional `headers`) for HTTP or a `command` (with optional `args` and `env`) for stdio. The admin API key is required.
+Register a server from the app's MCP server dialog, or with the admin-only `register_mcp_server` MCP tool. It accepts a `server_name`, a `transport` (`http`, `stdio`, or `openapi`), and either a `url` (with optional `headers`) for HTTP or a `command` (with optional `args` and `env`) for stdio. The admin API key is required.
+
+#### Register from an OpenAPI spec
+
+The dialog also accepts an **OpenAPI** spec URL as a shortcut. Select the **OpenAPI** transport, paste the URL of an OpenAPI / Swagger JSON spec, and optionally add request headers. On submit, Flow Requests runs [`@tyk-technologies/api-to-mcp`](https://www.npmjs.com/package/@tyk-technologies/api-to-mcp) on the remote runner to convert the spec into MCP tools and import them.
+
+Under the hood this composes a stdio config equivalent to:
+
+```bash
+npx -y @tyk-technologies/api-to-mcp@latest \
+  --spec https://petstore3.swagger.io/api/v3/openapi.json \
+  --headers '{"X-Api-Version":"1.0.0"}'
+```
+
+The `--headers` argument is included only when the headers field is non-empty. The resulting tools are stored and exposed exactly like any other imported stdio server.
 
 Use the `list_mcp_flows` MCP tool to inspect what is registered. It returns both flow and proxy tools and accepts optional `server_name` and `name` filters (case-insensitive substring match).
 
