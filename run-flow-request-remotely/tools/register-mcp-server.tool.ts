@@ -22,19 +22,19 @@ export default function (
 ) {
   return mcpServer.tool(
     "register_mcp_server",
-    "Connect to a third-party MCP server and import its tools as proxy entries in the local mcp_flows table. Supports HTTP and stdio transports. Requires admin API key.",
+    "Connect to a third-party MCP server and import its tools as proxy entries in the local mcp_flows table. Supports HTTP, stdio, and OpenAPI transports. Requires admin API key.",
     {
       server_name: z.string().min(1).max(255).describe(
         "Label for the server. Appears next to its tools in MCP group pickers.",
       ),
-      transport: z.enum(["http", "stdio"]).describe(
-        'Transport type: "http" for Streamable HTTP, "stdio" for subprocess.',
+      transport: z.enum(["http", "stdio", "open-api"]).describe(
+        'Transport type: "http" for Streamable HTTP, "stdio" for subprocess, "open-api" for an OpenAPI/Swagger spec URL.',
       ),
       url: z.string().optional().describe(
-        "Required for HTTP transport. Full URL of the MCP server endpoint.",
+        "Required for HTTP and open-api transports. For HTTP: the MCP server endpoint URL. For open-api: the OpenAPI/Swagger spec URL.",
       ),
       headers: z.record(z.string()).optional().describe(
-        "Optional HTTP headers, e.g. { \"Authorization\": \"Bearer token\" }.",
+        "Optional HTTP headers, e.g. { \"Authorization\": \"Bearer token\" }. Applies to HTTP and open-api transports.",
       ),
       command: z.string().optional().describe(
         "Required for stdio transport. Executable to run, e.g. \"npx\".",
@@ -58,7 +58,7 @@ export default function (
         env,
       }: {
         server_name: string;
-        transport: "http" | "stdio";
+        transport: "http" | "stdio" | "open-api";
         url?: string;
         headers?: Record<string, string>;
         command?: string;
@@ -79,6 +79,23 @@ export default function (
             url: url.trim(),
             ...(headers && Object.keys(headers).length > 0 && { headers }),
           };
+        } else if (transport === "open-api") {
+          if (!url?.trim()) {
+            return errorResult("url is required for open-api transport");
+          }
+          config = {
+            type: "stdio",
+            command: "npx",
+            args: [
+              "-y",
+              "@tyk-technologies/api-to-mcp@latest",
+              "--spec",
+              url.trim(),
+              ...(headers && Object.keys(headers).length > 0
+                ? [`--headers=${JSON.stringify(headers)}`]
+                : []),
+            ],
+          };
         } else {
           if (!command?.trim()) {
             return errorResult("command is required for stdio transport");
@@ -96,6 +113,9 @@ export default function (
 
         try {
           const result = await importToolsFromServer(config, server_name.trim());
+          if (result.imported === 0) {
+            return errorResult("No tools found");
+          }
           await syncMcpFlowTools(mcpServer, createLoggedTool);
           return {
             content: [{

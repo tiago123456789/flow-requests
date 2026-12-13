@@ -835,4 +835,4 @@ app.all("/mcp", async (c) => {
   return groupTransport.handleRequest(c as any);
 });
 
-Deno.serve({ port: 8000 }, app.fetch);
+Deno.serve({ port: 7000 }, app.fetch);
