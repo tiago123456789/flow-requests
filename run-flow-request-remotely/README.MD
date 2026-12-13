@@ -120,7 +120,11 @@ Once connected, OpenCode can use the remote runner's built-in tools and any dyna
 | `create_scheduled_flow` | Schedules an existing flow request using `flowId` (UUID) and `cronExpression` (evaluated in UTC). |
 | `delete_scheduled_flow` | Deletes a scheduled flow using its positive integer schedule ID. |
 | `refresh_mcp_tools` | Reloads dynamic tools from the database. Use this after creating or updating MCP flows through the HTTP API. |
+| `register_mcp_server` | Connects to a third-party MCP server and imports its tools as proxy entries. Supports `http`, `stdio`, and `open-api` transports; returns an error if the server exposes no tools. |
+| `list_mcp_tools` | Lists available MCP tools (built-in and dynamic), optionally filtered by `server_name` or tool `name` (case-insensitive substring). Requires the admin API key. |
 | `create_mcp_group` | Creates an MCP group with selected tools and returns its new `mg_...` token. A group token can only create groups using tools available to that group. |
+
+The `register_mcp_server` tool's `open-api` transport accepts an OpenAPI/Swagger spec URL and optional headers, and imports the spec's operations as MCP tools by running `@tyk-technologies/api-to-mcp` over stdio.
 
 ### Dynamic tools
 
