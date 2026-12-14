@@ -20,6 +20,8 @@ import {
   Puzzle,
   Server,
   Users,
+  Network,
+  Waypoints,
 } from "lucide-react";
 
 export default function Home() {
@@ -49,9 +51,10 @@ export default function Home() {
           <CardContent className="space-y-4">
             <p className="text-gray-700">
               Flow Requests lets you compose multi-step API automations in a
-              visual canvas, expose them as MCP tools for AI agents, schedule
-              recurring executions, and share them as public forms — all without
-              leaving your browser.
+              visual canvas, expose them as MCP tools for AI agents, extend them
+              with tools from external MCP servers, schedule recurring
+              executions, and share them as public forms — all without leaving
+              your browser.
             </p>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
@@ -126,6 +129,19 @@ export default function Home() {
             </Card>
             <Card>
               <CardHeader className="text-center">
+                <Network className="mx-auto h-8 w-8 text-violet-500" />
+                <CardTitle className="text-lg">External MCP Servers</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600 text-center">
+                  Register a third-party MCP server over HTTP, stdio, or an
+                  OpenAPI spec URL, import its tools, and expose them to AI
+                  agents through the Flow Requests MCP endpoint.
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="text-center">
                 <Bot className="mx-auto h-8 w-8 text-indigo-500" />
                 <CardTitle className="text-lg">Connect AI Agents</CardTitle>
               </CardHeader>
@@ -159,6 +175,19 @@ export default function Home() {
                   Scope an MCP client to a selected set of tools with its own
                   revocable <code className="font-mono text-xs">mg_...</code> JWT
                   API key.
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="text-center">
+                <Waypoints className="mx-auto h-8 w-8 text-sky-500" />
+                <CardTitle className="text-lg">MCP Gateway</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-gray-600 text-center">
+                  Combine your automation MCP tools with external MCP servers
+                  (remote or stdio), select the tools you need from any MCP, and
+                  create an MCP group that exposes them together.
                 </p>
               </CardContent>
             </Card>

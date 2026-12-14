@@ -302,7 +302,7 @@ interface NodeConfig {
 interface NodeProperty {
   label: string;          // UI label
   name: string;           // key in node.settings
-  type: "text" | "textarea" | "select";
+  type: "text" | "textarea" | "select" | "code-editor" | "json-editor";
   required: boolean;
   default: any;
   options?: Array<{ label: string; value: string }>;  // for type: "select"
@@ -313,6 +313,19 @@ interface NodeProperty {
   info?: string;          // user-facing explanation shown in the configuration UI
   ai_description?: string;
 }
+```
+
+The `type` decides which input the user sees. `text`, `textarea`, and `select`
+are the basic inputs. Two richer editors are also available. `code-editor` is a
+large box with syntax highlighting for writing code. `json-editor` is a box that
+helps users write JSON and warns them when the syntax is invalid. Prefer them
+over a plain `textarea` when a field holds code or structured data.
+
+```typescript
+properties: [
+  { label: "Code", name: "code", type: "code-editor", required: true, default: null },
+  { label: "Data (JSON)", name: "data", type: "json-editor", required: false, default: null },
+]
 ```
 
 Add a concise, user-facing `info` string to every property in `getConfig()` and

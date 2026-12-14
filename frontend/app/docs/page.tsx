@@ -54,8 +54,14 @@ export default function DocsPage() {
             <a href="#feature-mcp-groups" className="block py-1 pl-2 text-muted-foreground hover:text-foreground">
               MCP groups
             </a>
+            <a href="#feature-external-mcp" className="block py-1 pl-2 text-muted-foreground hover:text-foreground">
+              External MCP servers
+            </a>
             <a href="#feature-scheduled" className="block py-1 pl-2 text-muted-foreground hover:text-foreground">
               Scheduled automations
+            </a>
+            <a href="#feature-metrics" className="block py-1 pl-2 text-muted-foreground hover:text-foreground">
+              Metrics and observability
             </a>
             <a href="#feature-copy-paste" className="block py-1 pl-2 text-muted-foreground hover:text-foreground">
               Copy and paste flows
@@ -296,6 +302,60 @@ export default function DocsPage() {
                 </p>
               </div>
 
+              {/* External MCP servers */}
+              <div id="feature-external-mcp" className="scroll-mt-8">
+                <h3 className="text-xl font-semibold mb-3">External MCP servers</h3>
+                <p className="text-muted-foreground leading-7 mb-3">
+                  An MCP server is a small program that offers a set of tools an AI
+                  agent can call. Flow Requests is itself an MCP server, but you can
+                  also plug in someone else&apos;s server. Flow Requests connects to it,
+                  reads its tool list, and stores each tool so your agents can use them
+                  through the same MCP endpoint as your own flows. This is useful when
+                  the tool you need already exists elsewhere, such as a time server or
+                  a file reader, and you do not want to rebuild it.
+                </p>
+                <p className="text-muted-foreground leading-7 mb-3">
+                  There are three ways to connect a server, called transports:
+                </p>
+                <ul className="list-disc list-outside pl-5 text-muted-foreground leading-7 space-y-2 mb-3">
+                  <li>
+                    <strong>http</strong> — the server is reachable at a URL. Provide the{" "}
+                    <code className="bg-muted px-1 rounded text-sm">url</code> and optional headers.
+                  </li>
+                  <li>
+                    <strong>stdio</strong> — the server is a command-line program that
+                    talks over standard input and output. Provide the{" "}
+                    <code className="bg-muted px-1 rounded text-sm">command</code> and optional{" "}
+                    <code className="bg-muted px-1 rounded text-sm">args</code> and{" "}
+                    <code className="bg-muted px-1 rounded text-sm">env</code>.
+                  </li>
+                  <li>
+                    <strong>openapi</strong> (OpenAPI) — you have an OpenAPI/Swagger spec
+                    URL instead of a running MCP server. Flow Requests converts the spec
+                    into MCP tools for you.
+                  </li>
+                </ul>
+                <p className="text-muted-foreground leading-7 mb-3">
+                  You can register a server from the <strong>MCP server</strong> dialog in
+                  the app, or with the admin-only{" "}
+                  <code className="bg-muted px-1 rounded text-sm">register_mcp_server</code> MCP tool.
+                  For example, to import a Python time server launched with{" "}
+                  <code className="bg-muted px-1 rounded text-sm">uvx</code>:
+                </p>
+                <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto mb-3 whitespace-pre">{`{
+  "server_name": "time",
+  "transport": "stdio",
+  "command": "uvx",
+  "args": ["mcp-server-time"]
+}`}</pre>
+                <p className="text-muted-foreground leading-7">
+                  After importing, the tools appear in the MCP group tool picker labeled
+                  with their server name. Use{" "}
+                  <code className="bg-muted px-1 rounded text-sm">list_mcp_tools</code> to see
+                  what was registered.
+                </p>
+              </div>
+
               {/* Scheduled automations */}
               <div id="feature-scheduled" className="scroll-mt-8">
                 <h3 className="text-xl font-semibold mb-3">Scheduled automations</h3>
@@ -328,6 +388,37 @@ export default function DocsPage() {
                     section.
                   </p>
                 </div>
+              </div>
+
+              {/* Metrics and observability */}
+              <div id="feature-metrics" className="scroll-mt-8">
+                <h3 className="text-xl font-semibold mb-3">Metrics and observability</h3>
+                <p className="text-muted-foreground leading-7 mb-3">
+                  Metrics are numbers the remote runner records while it works, such as
+                  how many times a tool was called or how long a flow took to run. They
+                  help you spot slow tools, failing flows, or busy endpoints without
+                  reading logs line by line. The runner publishes them at{" "}
+                  <code className="bg-muted px-1 rounded text-sm">GET /metrics</code> in the
+                  Prometheus text format, and the repository includes a Grafana dashboard
+                  that turns them into charts.
+                </p>
+                <p className="text-muted-foreground leading-7 mb-3">
+                  The runner records HTTP requests and their duration, MCP tool calls and
+                  their duration, and flow executions with a success or error status.
+                  For example, after running a flow a few times you can see a line like{" "}
+                  <code className="bg-muted px-1 rounded text-sm">{`flow_executions_total{flow_name="send-report",status="success"} 12`}</code>,
+                  which means that flow succeeded twelve times.
+                </p>
+                <p className="text-muted-foreground leading-7">
+                  To view the charts, start the runner, run{" "}
+                  <code className="bg-muted px-1 rounded text-sm">docker compose up -d</code>{" "}
+                  from the remote runner directory, and open Grafana at{" "}
+                  <code className="bg-muted px-1 rounded text-sm">http://localhost:5000</code>{" "}
+                  (login <code className="bg-muted px-1 rounded text-sm">admin</code> /{" "}
+                  <code className="bg-muted px-1 rounded text-sm">admin</code>). See the{" "}
+                  <a href="#remote-runner" className="underline text-primary">remote runner</a>{" "}
+                  section for deployment details.
+                </p>
               </div>
 
               {/* Copy and paste flows */}
@@ -522,7 +613,7 @@ cd my-first-plugin`}</pre>
               In <code className="bg-muted px-1 rounded text-sm">src/index.ts</code>, edit{" "}
               <code className="bg-muted px-1 rounded text-sm">getConfig()</code>:
             </p>
-            <ul className="list-disc list-outside pl-5 text-muted-foreground leading-7 space-y-1 mb-6">
+            <ul className="list-disc list-outside pl-5 text-muted-foreground leading-7 space-y-1 mb-3">
               <li>Set <code className="bg-muted px-1 rounded text-sm">description</code> to explain what the node does.</li>
               <li>
                 Define <code className="bg-muted px-1 rounded text-sm">properties</code> — the
@@ -530,6 +621,24 @@ cd my-first-plugin`}</pre>
                 text fields, a dropdown, and a conditionally visible field.
               </li>
             </ul>
+            <p className="text-muted-foreground leading-7 mb-3">
+              Each property has a <code className="bg-muted px-1 rounded text-sm">type</code>{" "}
+              that decides which input the user sees. Besides{" "}
+              <code className="bg-muted px-1 rounded text-sm">text</code>,{" "}
+              <code className="bg-muted px-1 rounded text-sm">textarea</code>, and{" "}
+              <code className="bg-muted px-1 rounded text-sm">select</code>, two richer editors are
+              available. The <strong>code editor</strong> (
+              <code className="bg-muted px-1 rounded text-sm">code-editor</code>) is a large box
+              with syntax highlighting for writing code. The <strong>JSON editor</strong> (
+              <code className="bg-muted px-1 rounded text-sm">json-editor</code>) is a box that
+              helps users write JSON and warns them when the syntax is invalid. Use them
+              when a field holds code or structured data, since a plain textarea makes
+              mistakes hard to spot.
+            </p>
+            <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto mb-6 whitespace-pre">{`properties: [
+  { label: "Code", name: "code", type: "code-editor", required: true },
+  { label: "Data (JSON)", name: "data", type: "json-editor", required: false },
+]`}</pre>
 
             <h3 className="text-xl font-semibold mb-3">4. Implement execute()</h3>
             <p className="text-muted-foreground leading-7 mb-3">
@@ -760,6 +869,14 @@ npm publish --access public`}</pre>
                     and scheduling.
                   </li>
                   <li>
+                    <code className="bg-muted px-1 rounded text-sm">ENCRYPT_KEY</code> — a
+                    64-character hexadecimal secret that encrypts saved flows at rest.
+                    Generate one with{" "}
+                    <code className="bg-muted px-1 rounded text-sm">openssl rand -hex 32</code>{" "}
+                    and keep it private and unchanged; if you lose it, encrypted flows
+                    can no longer be read.
+                  </li>
+                  <li>
                     <code className="bg-muted px-1 rounded text-sm">WEBHOOK_MODE</code> — set to{" "}
                     <code className="bg-muted px-1 rounded text-sm">true</code> to enable webhook
                     support.
@@ -773,6 +890,13 @@ npm publish --access public`}</pre>
               </li>
               <li>Click <strong>Deploy Web Service</strong>.</li>
             </ol>
+            <p className="text-muted-foreground leading-7 mb-6">
+              After deployment, the service also exposes Prometheus metrics at{" "}
+              <code className="bg-muted px-1 rounded text-sm">/metrics</code> (for example{" "}
+              <code className="bg-muted px-1 rounded text-sm">https://your-app.onrender.com/metrics</code>),
+              which you can scrape with Prometheus or view in Grafana. See{" "}
+              <a href="#feature-metrics" className="underline text-primary">Metrics and observability</a>.
+            </p>
 
             <h3 className="text-xl font-semibold mt-6 mb-3">Configure the remote in the app</h3>
             <ol className="space-y-3 list-decimal list-outside pl-5 text-muted-foreground leading-7">
