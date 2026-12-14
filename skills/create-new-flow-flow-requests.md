@@ -639,8 +639,8 @@ The CodeNode plugin runs JavaScript in a `node:vm` sandbox and accepts a `data` 
     "headers": [{}], "body": [{}],
     "name": "trigger_codenode_3",
     "properties": [
-      { "label": "Code",        "name": "code", "type": "textarea", "required": true,  "default": null },
-      { "label": "Data (JSON)", "name": "data", "type": "textarea", "required": false, "default": null }
+      { "label": "Code",        "name": "code", "type": "code-editor", "required": true,  "default": null },
+      { "label": "Data (JSON)", "name": "data", "type": "json-editor", "required": false, "default": null }
     ]
   },
   "input": {},
@@ -648,8 +648,8 @@ The CodeNode plugin runs JavaScript in a `node:vm` sandbox and accepts a `data` 
 }
 ```
 
-- `code` — raw JavaScript expression evaluated in the sandbox context.
-- `data` — a JSON string whose values support `{{ }}` expressions. The keys become local variables accessible in `code`.
+- `code` — raw JavaScript expression evaluated in the sandbox context. Its property type is `code-editor`, which renders as a large code box with syntax highlighting.
+- `data` — a JSON string whose values support `{{ }}` expressions. The keys become local variables accessible in `code`. Its property type is `json-editor`, which renders as a JSON box that warns about invalid syntax.
 
 ---
 

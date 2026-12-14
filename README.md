@@ -31,9 +31,13 @@ Flow Requests is a visual workflow builder for API testing and automation. Conne
 
 - **Scheduled automations**: Schedule workflows with UTC cron expressions and manage their recurring executions from the workflows list.
 
+- **Form builder**: Build a form in the app whose submission triggers a saved flow. The remote runner renders the form as a page, validates the submitted values, and runs the linked workflow with them.
+
+- **Metrics and dashboards**: The remote runner records Prometheus metrics for HTTP requests, MCP tool calls, and flow executions, and ships a Grafana dashboard to visualize them.
+
 - **Copy and paste flows**: Copy a flow and paste it into a new one to reuse its nodes, connections, and environment settings instead of rebuilding the workflow.
 
-- **Extensible plugins**: Add custom nodes to connect external services or implement workflow-specific logic.
+- **Extensible plugins**: Add custom nodes to connect external services or implement workflow-specific logic. Plugin fields can use rich input types, including a code editor and a JSON editor, instead of a plain text box.
 
 - **Run and inspect**: Execute flows and review their results to test API behavior and troubleshoot workflows.
 
@@ -74,6 +78,31 @@ The easiest way to create a plugin manually is to copy the [`plugin-examples/tem
    ```
 
    The build creates `dist/bundle.js` for the browser and `dist/deno-bundle.js` for the remote server. The template's starter test is only a placeholder, so add tests for your plugin's behavior. The template's [`README.md`](plugin-examples/template/README.md) and the [custom plugin guide](skills/create-custom-plugin-flow-request.md) have more detail about the files and APIs.
+
+### Choose a field type: code editor or JSON editor
+
+Each property you declare in `getConfig()` has a `type` that decides which input the user sees. Besides `text`, `textarea`, and `select`, Flow Requests supports two richer editors. The **code editor** (`code-editor`) is a large box with syntax highlighting and line numbers for writing code. The **JSON editor** (`json-editor`) is a box that helps users write a JSON object and warns them when the syntax is invalid. Use them when a field holds code or structured data, since a plain textarea makes mistakes hard to spot.
+
+For example, the built-in CodeNode plugin declares its two fields like this:
+
+```typescript
+{
+  label: "Code",
+  name: "code",
+  type: "code-editor", // highlighted code box
+  required: true,
+  default: null,
+},
+{
+  label: "Data (JSON)",
+  name: "data",
+  type: "json-editor", // JSON box with validation
+  required: false,
+  default: null,
+}
+```
+
+In the app, a `code-editor` field renders with syntax coloring, and a `json-editor` field renders with JSON formatting and error feedback as the user types.
 
 ### Publish the plugin
 

@@ -120,6 +120,10 @@ Once connected, OpenCode can use the remote runner's built-in tools and any dyna
 | `create_scheduled_flow` | Schedules an existing flow request using `flowId` (UUID) and `cronExpression` (evaluated in UTC). |
 | `delete_scheduled_flow` | Deletes a scheduled flow using its positive integer schedule ID. |
 | `refresh_mcp_tools` | Reloads dynamic tools from the database. Use this after creating or updating MCP flows through the HTTP API. |
+| `list_mcp_flows` | Lists registered MCP flows and imported proxy tools, with optional `server_name` and `name` filters. |
+| `list_mcp_groups` | Lists the MCP groups with their names and selected tools. |
+| `revoke_mcp_group_token` | Replaces a group's `mg_...` token so the previous token stops working immediately. |
+| `delete_mcp_group` | Deletes an MCP group by ID; its token stops working immediately. |
 | `register_mcp_server` | Connects to a third-party MCP server and imports its tools as proxy entries. Supports `http`, `stdio`, and `open-api` transports; returns an error if the server exposes no tools. |
 | `list_mcp_tools` | Lists available MCP tools (built-in and dynamic), optionally filtered by `server_name` or tool `name` (case-insensitive substring). Requires the admin API key. |
 | `create_mcp_group` | Creates an MCP group with selected tools and returns its new `mg_...` token. A group token can only create groups using tools available to that group. |
@@ -190,12 +194,14 @@ Protected routes require the admin `api-key` header (or an `api-key` query param
 | `POST /mcp-flows`, `GET /mcp-flows` | Create an MCP flow or list registered MCP flows. |
 | `GET`, `PUT`, `DELETE /mcp-flows/:id` | Inspect, update, or delete an MCP flow by ID. |
 | `POST /mcp-flows/refresh` | Synchronize registered MCP tools with the database. |
+| `POST /mcp-servers/import-tools` | Import the tools of a third-party MCP server (HTTP or stdio config) into the MCP flow registry. |
 | `GET /mcp-tools` | List built-in and dynamic tools available for MCP groups. |
 | `GET`, `POST /mcp-groups` | List MCP groups or create one with selected tools. |
 | `GET`, `PUT`, `DELETE /mcp-groups/:id` | Inspect, update, or delete an MCP group by ID. |
 | `POST /mcp-groups/:id/reset-token` | Replace the group token and return the new one. |
 | `DELETE /mcp-groups/:id/tools/:toolName` | Remove a tool from an MCP group. |
 | `POST /webhooks/:id_flow_request/run` | Execute a saved flow request by UUID; requires `WEBHOOK_MODE=true`. |
+| `GET /metrics` | Expose Prometheus metrics for HTTP requests, MCP tool calls, and flow executions; no API key required. |
 | `/mcp` | MCP Streamable HTTP endpoint. Accepts the admin key or an `mg_...` group token. |
 
 Create a schedule with a five-field cron expression (UTC):
@@ -208,3 +214,45 @@ curl -X POST http://localhost:7000/scheduled-flows \
 ```
 
 The runner polls for due schedules every five seconds, queues each flow request, and records its next cron occurrence. Deleting a flow request also deletes its schedules.
+
+## Metrics
+
+Metrics are numbers the runner records while it works, such as how many times a tool was called or how long a flow took to run. Watching them helps you spot slow tools, failing flows, or endpoints under load without reading logs.
+
+The runner publishes these numbers in the Prometheus text format at `GET /metrics`. Open `http://localhost:7000/metrics` in a browser or fetch it with `curl http://localhost:7000/metrics` to see them. No API key is required. Each line is a metric name, optional labels in braces, and a value, for example:
+
+```text
+mcp_tool_calls_total{tool_name="run_flow_request"} 12
+http_requests_total{method="POST",route="/run",status_code="200"} 12
+flow_executions_total{flow_name="send-report",status="success"} 12
+```
+
+The runner records three families of metrics:
+
+| Metric | Type | Labels | What it tells you |
+| --- | --- | --- | --- |
+| `http_requests_total` | counter | `method`, `route`, `status_code` | How many HTTP requests each endpoint received, split by status code. |
+| `http_request_duration_seconds` | histogram | `method`, `route`, `status_code` | How long each HTTP request took. |
+| `mcp_tool_calls_total` | counter | `tool_name` | How many times each MCP tool was called. |
+| `mcp_tool_duration_seconds` | histogram | `tool_name` | How long each MCP tool took to run. |
+| `flow_executions_total` | counter | `flow_request_id`, `flow_name`, `status` | How many flows ran, and whether each run succeeded or failed. |
+| `flow_execution_duration_seconds` | histogram | `flow_request_id`, `flow_name` | How long each flow execution took. |
+
+Histograms store durations in buckets, so a tool like Prometheus can compute averages and percentiles such as p95 from them.
+
+### View the dashboard with Docker Compose
+
+The repository includes a `docker-compose.yml` that starts Prometheus (which collects the metrics) and Grafana (which draws the charts). It also includes a ready-made Grafana dashboard.
+
+1. Start the runner as described in [Run the Docker image](#run-the-docker-image), so it listens on port `7000`.
+2. From the `run-flow-request-remotely` directory, start the monitoring stack:
+
+   ```bash
+   docker compose up -d
+   ```
+
+3. Open Grafana at `http://localhost:5000` and log in with `admin` / `admin`.
+4. Open the **Run Flow Request — Metrics** dashboard. It charts tool calls and latency, HTTP requests and latency, and flow executions and latency.
+
+For example, after calling the `run_flow_request` tool a few times, the **MCP Tool Calls** panel shows a bar for it, and the **MCP Tool Latency** panel shows its p50, p95, and p99 durations. Prometheus scrapes `http://host.docker.internal:7000/metrics` every 15 seconds, so new data appears within that window. Stop the stack with `docker compose down`.
+
