@@ -153,6 +153,38 @@ For an AI-agent-oriented, step-by-step reference, see [Create a custom plugin](s
 
 Run saved Flow Requests workflows through a remote HTTP and MCP service. Saved flow data, including `envData`, is encrypted at rest with AES-256-GCM. Set `ENCRYPT_KEY` in the runner deployment to a stable 64-character hexadecimal key; generate one with `openssl rand -hex 32`. Keep the key private and unchanged, since encrypted flows cannot be read without it. Scheduled-flow processing is optional: set `QUEUE_DB_URL` in the runner deployment to start its scheduler and queue workers. If it is unset, the API runs without scheduled executions. When a flow execution fails, MCP clients receive a structured tool error (`isError: true`) with the error message instead of an unhandled protocol error. See the [remote runner documentation](run-flow-request-remotely/README.MD) for configuration and Docker usage instructions.
 
+## Prompt to setup the flow request on your own machine
+
+Copy and paste this prompt into any AI coding agent with terminal access:
+
+```text
+Set up and run the Flow Requests backend locally using this skill:
+https://raw.githubusercontent.com/tiago123456789/flow-requests/refs/heads/feature/instruction-prompt-run-local/skills/run-flow-request-remotely-locally.md
+
+Download and read the skill, then execute its instructions.
+
+Requirements:
+- Follow applicable workspace instructions.
+- Reuse an existing repository checkout if available; otherwise clone it.
+- Preserve existing local changes, configuration, and database data.
+- Verify Docker and Docker Compose are available.
+- If .env is missing, create it from .env.example and generate the required secrets.
+- Start the local Docker Compose stack.
+- Verify http://localhost:7000/health returns {"message":"ok"}.
+- If startup fails, inspect logs and resolve the issue without deleting existing data.
+- Never expose secrets except the API key needed for browser configuration.
+- Leave the application running when finished.
+
+Return:
+1. The application link: https://flow-requests.vercel.app/workflows/list
+2. The local backend endpoint.
+3. The API key.
+4. Brief instructions for Actions → Configure remote → Save.
+5. Whether the health check passed.
+
+Perform the setup, rather than only describing the steps. If your environment cannot execute commands, clearly explain the limitation and provide the commands I need to run.
+```
+
 ## MCP groups
 
 MCP groups let you give an AI client a limited view of the remote MCP server. Each group selects which built-in and dynamic tools that client can list and call, and receives its own revocable `mg_...` API key. Use groups to give a person, team, or project only the tools they need instead of sharing the admin key.
@@ -292,3 +324,4 @@ Use the included skills to help AI agents work with Flow Requests:
 
 - [Create a flow (automation)](skills/create-new-flow-flow-requests.md) — instructions for generating valid flows, including browser and export formats, nodes, expressions, and plugins.
 - [Create a custom plugin](skills/create-custom-plugin-flow-request.md) — instructions for building, testing, and publishing custom Flow Requests nodes.
+- [Run the remote runner locally](skills/run-flow-request-remotely-locally.md) — instructions for starting `run-flow-request-remotely` with Docker Compose, checking `/health`, and connecting the hosted frontend through **Actions → Configure remote**.
