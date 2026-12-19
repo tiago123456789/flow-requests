@@ -43,6 +43,7 @@ interface FormBuilderModalProps {
     data: {
       nodes?: unknown[];
       envData?: unknown[];
+      originalWorkflow?: unknown;
     };
   } | null;
   packages: Array<{
@@ -248,6 +249,7 @@ const FormBuilderModal = ({ isOpen, onClose, workflow, packages }: FormBuilderMo
             data: {
               nodes: workflow.data.nodes || [],
               envData: workflow.data.envData || [],
+              originalWorkflow: workflow.data.originalWorkflow,
             },
           },
         }),

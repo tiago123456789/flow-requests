@@ -68,6 +68,7 @@ const ScheduleFlowModal = ({ isOpen, onClose, workflow, plugins }: ScheduleFlowM
             data: {
               nodes: workflow.data?.nodes || [],
               envData: workflow.data?.envData || [],
+              originalWorkflow: workflow.data?.originalWorkflow,
             },
           },
         }),

@@ -20,18 +20,41 @@ interface LogsModalProps {
   isLoading?: boolean;
 }
 
+function formatOutput(output: any): string {
+  if (typeof output === "object" && output !== null) {
+    return JSON.stringify(output, null, 2);
+  }
+  return String(output);
+}
+
+export function LogStepsList({ logs }: { logs: LogEntry[] }) {
+  return (
+    <>
+      {logs.map((log, index) => (
+        <div key={index} className="border rounded-lg p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center px-2 py-1 rounded-md border text-xs font-mono bg-muted">
+              Step {index + 1}
+            </span>
+            <span className="font-medium text-sm">{log.step}</span>
+          </div>
+          <div className="bg-muted p-3 rounded-md">
+            <pre className="text-xs font-mono whitespace-pre-wrap overflow-x-auto">
+              {formatOutput(log.output)}
+            </pre>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function LogsModal({
   isOpen,
   onClose,
   logs,
   isLoading,
 }: LogsModalProps) {
-  const formatOutput = (output: any): string => {
-    if (typeof output === "object" && output !== null) {
-      return JSON.stringify(output, null, 2);
-    }
-    return String(output);
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -58,21 +81,7 @@ export function LogsModal({
                 No logs available. Run the Flow to see execution results.
               </div>
             ) : (
-              logs.map((log, index) => (
-                <div key={index} className="border rounded-lg p-4 space-y-3">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center px-2 py-1 rounded-md border text-xs font-mono bg-muted">
-                      Step {index + 1}
-                    </span>
-                    <span className="font-medium text-sm">{log.step}</span>
-                  </div>
-                  <div className="bg-muted p-3 rounded-md">
-                    <pre className="text-xs font-mono whitespace-pre-wrap overflow-x-auto">
-                      {formatOutput(log.output)}
-                    </pre>
-                  </div>
-                </div>
-              ))
+              <LogStepsList logs={logs} />
             )}
           </div>
         </ScrollArea>
