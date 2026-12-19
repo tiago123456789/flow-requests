@@ -54,6 +54,7 @@ interface CreateMcpToolModalProps {
   onClose: () => void;
   workflow: any | null;
   packages?: any[];
+  initialFlowRequestId?: string;
 }
 
 function createSchemaEntry(): McpFlowSchemaEntry {
@@ -65,6 +66,7 @@ const CreateMcpToolModal = ({
   onClose,
   workflow,
   packages = [],
+  initialFlowRequestId = "",
 }: CreateMcpToolModalProps) => {
   const { baseUrl, apiKey, setBaseUrl, setApiKey, load } = useRemoteConfig();
   const [name, setName] = useState("");
@@ -81,12 +83,12 @@ const CreateMcpToolModal = ({
       load();
       setName("");
       setDescription("");
-      setFlowRequestId("");
+      setFlowRequestId(initialFlowRequestId);
       setSchemaEntries([createSchemaEntry()]);
       setIsSavingFlow(false);
       setIsCreating(false);
     }
-  }, [isOpen, load]);
+  }, [isOpen, load, initialFlowRequestId]);
 
   const updateEntry = (index: number, updates: Partial<McpFlowSchemaEntry>) => {
     setSchemaEntries((prev) =>
@@ -121,6 +123,7 @@ const CreateMcpToolModal = ({
           data: {
             nodes: workflow.data?.nodes,
             envData: workflow.data?.envData,
+            originalWorkflow: workflow.data?.originalWorkflow,
           },
         },
       };

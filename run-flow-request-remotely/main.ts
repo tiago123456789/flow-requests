@@ -22,7 +22,7 @@ import {
 } from "./utils/mcp-proxy-client.util.ts";
 import { buildZodRawShape } from "./utils/build-zod-schema.util.ts";
 import { getFlowRequestExecutionData } from "./utils/flow-request-data.util.ts";
-import { getLatestFlowLogs } from "./utils/flow-logs.util.ts";
+import { getFlowLogsPage } from "./utils/flow-logs.util.ts";
 import { renderFormHtml } from "./utils/form-render.util.ts";
 import { validateFormFlowData } from "./utils/form-flow.util.ts";
 import { deleteFlowRequest } from "./utils/delete-flow-request.util.ts";
@@ -163,6 +163,94 @@ app.post("/run", async (c) => {
   return c.json({
     status: "ok",
     steps: workflowEngine.getState().steps,
+  });
+});
+
+app.get("/flow-requests", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const parsedPage = Number.parseInt(c.req.query("page") ?? "1", 10);
+  const parsedLimit = Number.parseInt(c.req.query("limit") ?? "10", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const limit = Number.isFinite(parsedLimit)
+    ? Math.min(Math.max(parsedLimit, 1), 100)
+    : 10;
+  const search = (c.req.query("search") ?? "").trim();
+
+  const db = getDb();
+  const baseQuery = () => {
+    const query = db("flow_requests");
+    if (search) query.whereILike("name", `%${search}%`);
+    return query;
+  };
+
+  const [countResult, rows] = await Promise.all([
+    baseQuery().count<{ count: string }[]>("id as count").first(),
+    baseQuery()
+      .select("id", "name", "description", "data", "flow")
+      .orderBy("name", "asc")
+      .offset((page - 1) * limit)
+      .limit(limit),
+  ]);
+
+  const total = Number(countResult?.count ?? 0);
+  const ids = rows.map((row: Record<string, any>) => row.id);
+  const [schedules, mcpTools, forms] = ids.length
+    ? await Promise.all([
+      db("scheduled_flows")
+        .select("id", "flow_request_id", "cron_expression", "next_execution_at")
+        .whereIn("flow_request_id", ids)
+        .orderBy("next_execution_at", "asc"),
+      db("mcp_flows")
+        .select("id", "flow_request_id", "name", "description")
+        .whereIn("flow_request_id", ids)
+        .orderBy("name", "asc"),
+      db("forms_flows")
+        .select("id", "flow_request_id", "description", "created_at")
+        .whereIn("flow_request_id", ids)
+        .orderBy("created_at", "asc"),
+    ])
+    : [[], [], []];
+
+  const groupByFlow = (items: Record<string, any>[]) => {
+    const grouped = new Map<string, Record<string, any>[]>();
+    for (const { flow_request_id, ...item } of items) {
+      const list = grouped.get(flow_request_id) ?? [];
+      list.push(item);
+      grouped.set(flow_request_id, list);
+    }
+    return grouped;
+  };
+  const schedulesByFlow = groupByFlow(schedules);
+  const mcpToolsByFlow = groupByFlow(mcpTools);
+  const formsByFlow = groupByFlow(forms);
+
+  const data = await Promise.all(
+    rows.map(async (row: Record<string, any>) => {
+      const { flow, plugins } = await getFlowRequestExecutionData(row);
+      return {
+        id: row.id,
+        name: row.name,
+        description: row.description ?? null,
+        flow,
+        plugins,
+        hasScheduler: schedulesByFlow.has(row.id),
+        hasForm: formsByFlow.has(row.id),
+        hasMcp: mcpToolsByFlow.has(row.id),
+        schedules: schedulesByFlow.get(row.id) ?? [],
+        mcp_tools: mcpToolsByFlow.get(row.id) ?? [],
+        forms: formsByFlow.get(row.id) ?? [],
+      };
+    }),
+  );
+
+  return c.json({
+    data,
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
   });
 });
 
@@ -403,8 +491,21 @@ app.get("/flow-requests/:id/logs", async (c) => {
   const flowRequest = await db("flow_requests").where("id", id).first();
   if (!flowRequest) return c.json({ error: "flow_request not found" }, 404);
 
-  const logs = await getLatestFlowLogs(id);
-  return c.json({ logs });
+  const parsedPage = Number.parseInt(c.req.query("page") ?? "1", 10);
+  const parsedLimit = Number.parseInt(c.req.query("limit") ?? "10", 10);
+  const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const limit = Number.isFinite(parsedLimit)
+    ? Math.min(Math.max(parsedLimit, 1), 50)
+    : 10;
+
+  const { logs, total } = await getFlowLogsPage(id, page, limit);
+  return c.json({
+    logs,
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 });
 
 app.post("/scheduled-flows", async (c) => {

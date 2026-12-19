@@ -57,6 +57,27 @@ export async function saveFlowLogs(
   };
 }
 
+export async function getFlowLogsPage(
+  flowRequestId: string,
+  page: number,
+  limit: number,
+) {
+  const db = getDb();
+  const [countResult, logs] = await Promise.all([
+    db("flows_logs")
+      .where("flow_request_id", flowRequestId)
+      .count<{ count: string }[]>("id as count")
+      .first(),
+    db("flows_logs")
+      .where("flow_request_id", flowRequestId)
+      .orderBy("executed_at", "desc")
+      .orderBy("id", "desc")
+      .offset((page - 1) * limit)
+      .limit(limit),
+  ]);
+  return { logs, total: Number(countResult?.count ?? 0) };
+}
+
 export async function getLatestFlowLogs(flowRequestId: string) {
   const db = getDb();
   return db("flows_logs")

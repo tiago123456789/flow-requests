@@ -1,15 +1,32 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Bot, Clock, FileText, Settings } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import FlowLogsHistoryModal from "@/components/flow-logs-history-modal";
+import React, { useCallback, useEffect, useState } from "react";
 import useWorkflow from "@/hooks/useWorkflow";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import WorkflowRowActions, {
+  WorkflowSource,
+} from "@/components/workflow-row-actions";
+import useRemoteFlows, {
+  REMOTE_NOT_CONFIGURED_ERROR,
+} from "@/hooks/useRemoteFlows";
 import { ToastContainer, toast } from "react-toastify";
 import {
   Dialog,
@@ -40,6 +57,10 @@ const WorkflowsList = () => {
     useWorkflow();
   const { fetchPackages, packages } = useCustomNode();
   const { load } = useRemoteConfig();
+  const router = useRouter();
+  const remoteFlows = useRemoteFlows();
+  const [activeTab, setActiveTab] = useState<WorkflowSource>("local");
+  const [selectedFlowForLogs, setSelectedFlowForLogs] = useState<any>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedWorkflow, setSelectedWorkflow] = useState<any>(null);
   const [isRunModalOpen, setIsRunModalOpen] = useState(false);
@@ -109,7 +130,7 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
 -H "api-key: ${remoteApiKey || "API_KEY_VALUE_HERE"}" \\
 -H "Content-Type: application/json" \\
 -d '{
-  "plugins": ${JSON.stringify(packages || [])},
+  "plugins": ${JSON.stringify(selectedWorkflowForRun?.plugins ?? packages ?? [])},
   "flow": ${JSON.stringify(getFlowToCurl())}
 }'`;
 
@@ -143,6 +164,7 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
           data: {
             nodes: selectedWorkflowForSave.data.nodes,
             envData: selectedWorkflowForSave.data.envData,
+            originalWorkflow: selectedWorkflowForSave.data.originalWorkflow,
           },
         },
       };
@@ -196,155 +218,361 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
   useEffect(() => {
     getWorkflows();
     fetchPackages();
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "remote") setActiveTab("remote");
   }, []);
 
+  const { fetchFlows: fetchRemoteFlows } = remoteFlows;
+  useEffect(() => {
+    if (activeTab === "remote") fetchRemoteFlows(1);
+  }, [activeTab, fetchRemoteFlows]);
 
-  return (
-    <div className="container mx-auto">
-      <ToastContainer />
-      <h1 className="text-4xl font-bold">Flows</h1>
-      <br />
-      <Link href={"/workflows/new"}>
-        <Button>Create a Flow</Button>
-      </Link>
-      &nbsp;
-      <Link href={"/install-custom-plugins"}>
-        <Button variant="outline">Install plugins</Button>
-      </Link>
-      &nbsp;
-      <Button onClick={exportFlows}>Export flows</Button>
-      &nbsp;
-      <Button onClick={importFlows} variant="outline">
-        Import flows
-      </Button>
-      &nbsp;
-      <Button onClick={() => setIsConfigureRemoteOpen(true)} variant="outline">
-        Configure remote
-      </Button>
-      &nbsp;
-      <Button onClick={() => setIsListMcpsOpen(true)}>List MCPS</Button>
-      &nbsp;
-      <Button onClick={() => setIsRegisterMcpServerOpen(true)} variant="outline">
-        Register MCP Server
-      </Button>
-      &nbsp;
-      <Button onClick={() => setIsListScheduledFlowsOpen(true)} variant="outline">
-        Scheduled Flows
-      </Button>
-      &nbsp;
-      <Button onClick={() => setIsListFormsOpen(true)} variant="outline">
-        Flow forms
-      </Button>
-      &nbsp;
-      <Link href={"/mcp-groups"}>
-        <Button variant="outline">MCP Groups</Button>
-      </Link>
-      <br />
-      <br />
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+  const changeTab = (value: string) => {
+    const tab: WorkflowSource = value === "remote" ? "remote" : "local";
+    setActiveTab(tab);
+    const params = new URLSearchParams(window.location.search);
+    if (tab === "remote") params.set("tab", "remote");
+    else params.delete("tab");
+    const query = params.toString();
+    router.replace(`/workflows/list${query ? `?${query}` : ""}`);
+  };
+
+  const closeConfigureRemote = useCallback(() => {
+    setIsConfigureRemoteOpen(false);
+    if (activeTab === "remote") fetchRemoteFlows(1);
+  }, [activeTab, fetchRemoteFlows]);
+
+  const pluginsFor = (workflow: any) => workflow?.plugins ?? packages ?? [];
+
+  const handleDelete = async (workflow: any, source: WorkflowSource) => {
+    if (source === "local") {
+      deleteWorkflow(workflow.id);
+      return;
+    }
+    if (!confirm(`Delete remote flow "${workflow.name}"? This also removes its MCP tools, schedules and forms.`)) {
+      return;
+    }
+    try {
+      await remoteFlows.deleteFlow(workflow.remoteId);
+      toast.success("Remote flow deleted");
+    } catch (error: any) {
+      toast.error(`Failed to delete remote flow: ${error.message}`);
+    }
+  };
+
+  const handleEdit = (workflow: any) => {
+    router.push(`/workflows/edit?id=${workflow.id}`);
+  };
+
+  const renderRowActions = (workflow: any, source: WorkflowSource) => (
+    <WorkflowRowActions
+      workflow={workflow}
+      source={source}
+      onDelete={(w) => handleDelete(w, source)}
+      onEdit={handleEdit}
+      onConvertToN8n={(w) => {
+        setSelectedWorkflow(w);
+        setIsModalOpen(true);
+      }}
+      onRunFromAnywhere={(w) => {
+        setSelectedWorkflowForRun(w);
+        const remote = getRemoteConfig();
+        setRemoteEndpoint(remote.baseUrl);
+        setRemoteApiKey(remote.apiKey);
+        setIsRunModalOpen(true);
+      }}
+      onSaveFlowRequest={(w) => {
+        setSelectedWorkflowForSave(w);
+        load();
+        const remote = getRemoteConfig();
+        setSaveApiUrl(remote.baseUrl);
+        setSaveApiKey(remote.apiKey);
+        setIsSaveModalOpen(true);
+      }}
+      onCreateMcpTool={(w) => {
+        setSelectedWorkflowForMcp(w);
+        setIsCreateMcpOpen(true);
+      }}
+      onSchedule={(w) => {
+        setSelectedWorkflowForSchedule(w);
+        setIsScheduleFlowOpen(true);
+      }}
+      onFormBuilder={(w) => {
+        setSelectedWorkflowForForm(w);
+        setIsFormBuilderOpen(true);
+      }}
+      onViewLogs={(w) => setSelectedFlowForLogs(w)}
+    />
+  );
+
+  const formatDateTime = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  };
+
+  const renderScheduleCell = (workflow: any) => {
+    const schedules: any[] = workflow.schedules || [];
+    if (!workflow.hasScheduler) return <span className="text-gray-400">—</span>;
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            className="inline-flex items-center gap-1 text-blue-600 cursor-help"
+            aria-label="Flow has a scheduler configured"
+          >
+            <Clock className="h-4 w-4" />
+            {schedules.length > 1 && <span className="text-xs">{schedules.length}</span>}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>
+          <div className="space-y-1">
+            <p className="font-semibold">Scheduler configured</p>
+            {schedules.map((schedule) => (
+              <p key={schedule.id}>
+                <code>{schedule.cron_expression}</code> · next run{" "}
+                {formatDateTime(schedule.next_execution_at)}
+              </p>
+            ))}
+          </div>
+        </TooltipContent>
+      </Tooltip>
+    );
+  };
+
+  const renderMcpCell = (workflow: any) => {
+    const tools: any[] = workflow.mcpTools || [];
+    if (!workflow.hasMcp) return <span className="text-gray-400">—</span>;
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-700 cursor-help"
+            aria-label="Flow is used by MCP tools"
+          >
+            <Bot className="h-3.5 w-3.5" />
+            MCP
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p className="font-semibold">Used by MCP tools</p>
+          <p>{tools.map((tool) => tool.name).join(", ")}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  };
+
+  const renderFormCell = (workflow: any) => {
+    const forms: any[] = workflow.forms || [];
+    if (!workflow.hasForm) return <span className="text-gray-400">—</span>;
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span
+            className="inline-flex items-center gap-1 text-emerald-600 cursor-help"
+            aria-label="Flow has a form configured"
+          >
+            <FileText className="h-4 w-4" />
+            {forms.length > 1 && <span className="text-xs">{forms.length}</span>}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>
+          <div className="space-y-1">
+            <p className="font-semibold">Form configured</p>
+            {forms.map((form) => (
+              <p key={form.id}>{form.description || `Form ${form.id}`}</p>
+            ))}
+          </div>
+        </TooltipContent>
+      </Tooltip>
+    );
+  };
+
+  const renderTable = (
+    rows: any[],
+    source: WorkflowSource,
+    emptyMessage: string,
+  ) => (
+    <TooltipProvider delayDuration={150}>
+    <table className="min-w-full divide-y divide-gray-200">
+      <thead className="bg-gray-50">
+        <tr>
+          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            ID
+          </th>
+          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            Name
+          </th>
+          {source === "remote" && (
+            <>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Schedule
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                MCP
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Form
+              </th>
+            </>
+          )}
+          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            Actions
+          </th>
+        </tr>
+      </thead>
+      <tbody className="bg-white divide-y divide-gray-200">
+        {rows.length === 0 ? (
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              ID
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Name
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Actions
-            </th>
+            <td colSpan={source === "remote" ? 6 : 3} className="px-6 py-6 text-center text-sm text-gray-500">
+              {emptyMessage}
+            </td>
           </tr>
-        </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
-          {workflows.map((workflow, index) => (
-            <tr key={index}>
+        ) : (
+          rows.map((workflow) => (
+            <tr key={`${source}-${workflow.id}`}>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 {workflow.id}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                 {workflow.name}
               </td>
-
+              {source === "remote" && (
+                <>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {renderScheduleCell(workflow)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {renderMcpCell(workflow)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {renderFormCell(workflow)}
+                  </td>
+                </>
+              )}
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                <DropdownMenu dir="ltr" modal={false}>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline">Actions</Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-56" align="start">
-                    <DropdownMenuGroup>
-                      <DropdownMenuItem
-                        onClick={() => deleteWorkflow(workflow.id)}
-                      >
-                        Delete
-                      </DropdownMenuItem>
-                      <DropdownMenuItem>
-                        <Link href={`/workflows/edit?id=${workflow.id}`}>
-                          <span>Edit</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setSelectedWorkflow(workflow);
-                          setIsModalOpen(true);
-                        }}
-                      >
-                        Convert to N8N
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setSelectedWorkflowForRun(workflow);
-                          const remote = getRemoteConfig();
-                          setRemoteEndpoint(remote.baseUrl);
-                          setRemoteApiKey(remote.apiKey);
-                          setIsRunModalOpen(true);
-                        }}
-                      >
-                        Run from anywhere
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setSelectedWorkflowForSave(workflow);
-                          load();
-                          const remote = getRemoteConfig();
-                          setSaveApiUrl(remote.baseUrl);
-                          setSaveApiKey(remote.apiKey);
-                          setIsSaveModalOpen(true);
-                        }}
-                      >
-                        Save flow request
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setSelectedWorkflowForMcp(workflow);
-                          setIsCreateMcpOpen(true);
-                        }}
-                      >
-                        Create a MCP&apos;s tool
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setSelectedWorkflowForSchedule(workflow);
-                          setIsScheduleFlowOpen(true);
-                        }}
-                      >
-                        Schedule automation
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setSelectedWorkflowForForm(workflow);
-                          setIsFormBuilderOpen(true);
-                        }}
-                      >
-                        Form Builder
-                      </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                {renderRowActions(workflow, source)}
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          ))
+        )}
+      </tbody>
+    </table>
+    </TooltipProvider>
+  );
+
+
+  return (
+    <div className="container mx-auto space-y-6 p-6">
+      <ToastContainer />
+      <div className="space-y-3">
+        <h1 className="text-4xl font-bold">Flows</h1>
+        <DropdownMenu dir="ltr" modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button>
+              <Settings className="h-4 w-4" />
+              Actions
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="start">
+            <DropdownMenuLabel>Flows</DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => router.push("/workflows/new")}>
+                Create a Flow
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/install-custom-plugins")}>
+                Install plugins
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={exportFlows}>Export flows</DropdownMenuItem>
+              <DropdownMenuItem onClick={importFlows}>Import flows</DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Remote</DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => setIsConfigureRemoteOpen(true)}>
+                Configure remote
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsListScheduledFlowsOpen(true)}>
+                Scheduled Flows
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsListFormsOpen(true)}>
+                Flow forms
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>MCP</DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={() => setIsListMcpsOpen(true)}>
+                List MCPS
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsRegisterMcpServerOpen(true)}>
+                Register MCP Server
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/mcp-groups")}>
+                MCP Groups
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <Tabs value={activeTab} onValueChange={changeTab}>
+        <TabsList>
+          <TabsTrigger value="local">Local Flows</TabsTrigger>
+          <TabsTrigger value="remote">Remote Flows</TabsTrigger>
+        </TabsList>
+        <TabsContent value="local">
+          {renderTable(workflows, "local", "No local flows yet.")}
+        </TabsContent>
+        <TabsContent value="remote">
+          {remoteFlows.error ? (
+            <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 space-y-3">
+              <p>{remoteFlows.error}</p>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={() => setIsConfigureRemoteOpen(true)}>
+                  Configure remote
+                </Button>
+                {remoteFlows.error !== REMOTE_NOT_CONFIGURED_ERROR && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => remoteFlows.fetchFlows(remoteFlows.page)}
+                  >
+                    Retry
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : remoteFlows.isLoading ? (
+            <p className="py-6 text-center text-sm text-gray-500">
+              Loading remote flows...
+            </p>
+          ) : (
+            <>
+              {renderTable(remoteFlows.flows, "remote", "No remote flows found.")}
+              <div className="flex items-center justify-end gap-3 py-4 text-sm">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={remoteFlows.page <= 1}
+                  onClick={() => remoteFlows.fetchFlows(remoteFlows.page - 1)}
+                >
+                  Previous
+                </Button>
+                <span>
+                  Page {remoteFlows.page} of {remoteFlows.totalPages} ({remoteFlows.total} total)
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={remoteFlows.page >= remoteFlows.totalPages}
+                  onClick={() => remoteFlows.fetchFlows(remoteFlows.page + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </>
+          )}
+        </TabsContent>
+      </Tabs>
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent>
           <DialogHeader>
@@ -491,43 +719,61 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
         onClose={() => {
           setIsFormBuilderOpen(false);
           setSelectedWorkflowForForm(null);
+          if (activeTab === "remote") fetchRemoteFlows(remoteFlows.page);
         }}
         workflow={selectedWorkflowForForm}
-        packages={packages || []}
+        packages={pluginsFor(selectedWorkflowForForm)}
       />
       <ConfigureRemoteModal
         isOpen={isConfigureRemoteOpen}
-        onClose={() => setIsConfigureRemoteOpen(false)}
+        onClose={closeConfigureRemote}
       />
       <ListMcpsModal
         isOpen={isListMcpsOpen}
-        onClose={() => setIsListMcpsOpen(false)}
+        onClose={() => {
+          setIsListMcpsOpen(false);
+          if (activeTab === "remote") fetchRemoteFlows(remoteFlows.page);
+        }}
       />
       <CreateMcpToolModal
         isOpen={isCreateMcpOpen}
         onClose={() => {
           setIsCreateMcpOpen(false);
           setSelectedWorkflowForMcp(null);
+          if (activeTab === "remote") fetchRemoteFlows(remoteFlows.page);
         }}
         workflow={selectedWorkflowForMcp}
-        packages={packages || []}
+        packages={pluginsFor(selectedWorkflowForMcp)}
+        initialFlowRequestId={selectedWorkflowForMcp?.remoteId}
       />
       <ScheduleFlowModal
         isOpen={isScheduleFlowOpen}
         onClose={() => {
           setIsScheduleFlowOpen(false);
           setSelectedWorkflowForSchedule(null);
+          if (activeTab === "remote") fetchRemoteFlows(remoteFlows.page);
         }}
         workflow={selectedWorkflowForSchedule}
-        plugins={packages || []}
+        plugins={pluginsFor(selectedWorkflowForSchedule)}
       />
       <ListScheduledFlowsModal
         isOpen={isListScheduledFlowsOpen}
-        onClose={() => setIsListScheduledFlowsOpen(false)}
+        onClose={() => {
+          setIsListScheduledFlowsOpen(false);
+          if (activeTab === "remote") fetchRemoteFlows(remoteFlows.page);
+        }}
       />
       <ListFormsModal
         isOpen={isListFormsOpen}
-        onClose={() => setIsListFormsOpen(false)}
+        onClose={() => {
+          setIsListFormsOpen(false);
+          if (activeTab === "remote") fetchRemoteFlows(remoteFlows.page);
+        }}
+      />
+      <FlowLogsHistoryModal
+        isOpen={!!selectedFlowForLogs}
+        onClose={() => setSelectedFlowForLogs(null)}
+        flow={selectedFlowForLogs}
       />
       <RegisterMcpServerModal
         isOpen={isRegisterMcpServerOpen}
