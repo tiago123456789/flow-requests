@@ -26,6 +26,7 @@ import { getFlowLogsPage } from "./utils/flow-logs.util.ts";
 import { renderFormHtml } from "./utils/form-render.util.ts";
 import { validateFormFlowData } from "./utils/form-flow.util.ts";
 import { deleteFlowRequest } from "./utils/delete-flow-request.util.ts";
+import { deleteFlowMcpTools } from "./utils/delete-flow-mcp-tools.util.ts";
 import { Cron } from "croner";
 import { startScheduler } from "./scheduler.ts";
 import {
@@ -476,6 +477,73 @@ app.delete("/flow-requests/:id", async (c) => {
     mcp_flows_deleted: deleted.mcpFlowsDeleted,
     sync: syncResult,
   });
+});
+
+async function flowRequestExists(id: string): Promise<boolean> {
+  return !!(await getDb()("flow_requests").where("id", id).first("id"));
+}
+
+app.delete("/flow-requests/:id/forms", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+  if (!(await flowRequestExists(id))) {
+    return c.json({ error: "flow_request not found" }, 404);
+  }
+
+  const formsDeleted = await getDb()("forms_flows")
+    .where("flow_request_id", id)
+    .del();
+  return c.json({ deleted: true, id, forms_deleted: formsDeleted });
+});
+
+app.delete("/flow-requests/:id/schedules", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+  if (!(await flowRequestExists(id))) {
+    return c.json({ error: "flow_request not found" }, 404);
+  }
+
+  const schedulesDeleted = await getDb()("scheduled_flows")
+    .where("flow_request_id", id)
+    .del();
+  return c.json({ deleted: true, id, schedules_deleted: schedulesDeleted });
+});
+
+app.delete("/flow-requests/:id/mcp-tools", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+
+  try {
+    const result = await deleteFlowMcpTools(id);
+    if (!result) return c.json({ error: "flow_request not found" }, 404);
+
+    const syncResult = result.mcpToolsDeleted > 0
+      ? await syncMcpFlowTools(mcpServer, createLoggedTool)
+      : null;
+    return c.json({
+      deleted: true,
+      id,
+      mcp_tools_deleted: result.mcpToolsDeleted,
+      sync: syncResult,
+    });
+  } catch (error) {
+    return handleMcpGroupError(c, error);
+  }
 });
 
 app.get("/flow-requests/:id/logs", async (c) => {

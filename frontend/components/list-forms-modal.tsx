@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import useRemoteConfig, { normalizeBaseUrl } from "@/hooks/useRemoteConfig";
+import useRemoteConfig, { getRemoteConfig, normalizeBaseUrl } from "@/hooks/useRemoteConfig";
 import { deleteForm, getForms } from "@/services/forms.service";
 import type { FormFlow } from "@/types/form-flow";
 
@@ -34,8 +34,9 @@ const ListFormsModal = ({ isOpen, onClose }: ListFormsModalProps) => {
     if (!isOpen) return;
 
     load();
-    const configuredBackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
-    if (configuredBackendUrl) setBaseUrl(configuredBackendUrl);
+    const stored = getRemoteConfig();
+    const envBackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
+    if (!stored.baseUrl && envBackendUrl) setBaseUrl(envBackendUrl);
     setForms([]);
     setHasSearched(false);
   }, [isOpen, load, setBaseUrl]);

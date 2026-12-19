@@ -5,6 +5,7 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -22,6 +23,9 @@ interface WorkflowRowActionsProps {
   onSchedule: (workflow: any) => void;
   onFormBuilder: (workflow: any) => void;
   onViewLogs?: (workflow: any) => void;
+  onRemoveForm?: (workflow: any) => void;
+  onRemoveScheduler?: (workflow: any) => void;
+  onRemoveMcpTools?: (workflow: any) => void;
 }
 
 const WorkflowRowActions = ({
@@ -36,7 +40,16 @@ const WorkflowRowActions = ({
   onSchedule,
   onFormBuilder,
   onViewLogs,
+  onRemoveForm,
+  onRemoveScheduler,
+  onRemoveMcpTools,
 }: WorkflowRowActionsProps) => {
+  const canRemoveForm = source === "remote" && workflow.hasForm && onRemoveForm;
+  const canRemoveScheduler =
+    source === "remote" && workflow.hasScheduler && onRemoveScheduler;
+  const canRemoveMcp = source === "remote" && workflow.hasMcp && onRemoveMcpTools;
+  const hasRemoveActions = canRemoveForm || canRemoveScheduler || canRemoveMcp;
+
   return (
     <DropdownMenu dir="ltr" modal={false}>
       <DropdownMenuTrigger asChild>
@@ -78,6 +91,28 @@ const WorkflowRowActions = ({
             </DropdownMenuItem>
           )}
         </DropdownMenuGroup>
+        {hasRemoveActions && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {canRemoveForm && (
+                <DropdownMenuItem onClick={() => onRemoveForm(workflow)}>
+                  Remove form
+                </DropdownMenuItem>
+              )}
+              {canRemoveScheduler && (
+                <DropdownMenuItem onClick={() => onRemoveScheduler(workflow)}>
+                  Remove Scheduler
+                </DropdownMenuItem>
+              )}
+              {canRemoveMcp && (
+                <DropdownMenuItem onClick={() => onRemoveMcpTools(workflow)}>
+                  Remove MCP tools
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuGroup>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

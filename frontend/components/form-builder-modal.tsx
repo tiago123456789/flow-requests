@@ -21,7 +21,7 @@ import { Plus, Trash2, X } from "lucide-react";
 import { toast } from "react-toastify";
 import { useState } from "react";
 import { FormConfig, FormField, FieldOption, FieldType } from "@/types/form-builder"
-import { getRemoteConfig } from "@/hooks/useRemoteConfig";
+import { getRemoteConfig, normalizeBaseUrl } from "@/hooks/useRemoteConfig";
 
 const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: "text", label: "Text" },
@@ -198,10 +198,12 @@ const FormBuilderModal = ({ isOpen, onClose, workflow, packages }: FormBuilderMo
 
     setIsCreating(true);
     try {
-      const backendBaseUrl = (process.env.NEXT_PUBLIC_BACKEND_URL || "").trim().replace(/\/+$/, "");
-      const { apiKey } = getRemoteConfig();
+      const { baseUrl, apiKey } = getRemoteConfig();
+      const backendBaseUrl = normalizeBaseUrl(
+        baseUrl || process.env.NEXT_PUBLIC_BACKEND_URL || ""
+      ).replace(/\/+$/, "");
       if (!backendBaseUrl) {
-        throw new Error("NEXT_PUBLIC_BACKEND_URL is not configured in the frontend environment");
+        throw new Error("Configure the remote endpoint (Configure remote) before creating a form");
       }
       if (!apiKey) {
         throw new Error("Configure the remote API key before creating a form");

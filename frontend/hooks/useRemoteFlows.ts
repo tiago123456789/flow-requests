@@ -75,6 +75,8 @@ interface RemoteFlowsResponse {
   totalPages: number;
 }
 
+type RemoteFlowResource = "forms" | "schedules" | "mcp-tools";
+
 export const REMOTE_NOT_CONFIGURED_ERROR =
   "Remote is not configured. Use Actions > Configure remote first.";
 
@@ -208,6 +210,33 @@ const useRemoteFlows = (limit = 10) => {
     [fetchFlows, flows.length, page],
   );
 
+  const removeFlowResource = useCallback(
+    async (id: string, resource: RemoteFlowResource) => {
+      const { baseUrl, apiKey } = getRemoteConfig();
+      if (!baseUrl) throw new Error(REMOTE_NOT_CONFIGURED_ERROR);
+      const response = await fetch(
+        `${normalizeBaseUrl(baseUrl)}/flow-requests/${id}/${resource}`,
+        { method: "DELETE", headers: { "api-key": apiKey } },
+      );
+      if (!response.ok) throw await parseError(response);
+      await fetchFlows(page);
+    },
+    [fetchFlows, page],
+  );
+
+  const removeForms = useCallback(
+    (id: string) => removeFlowResource(id, "forms"),
+    [removeFlowResource],
+  );
+  const removeSchedules = useCallback(
+    (id: string) => removeFlowResource(id, "schedules"),
+    [removeFlowResource],
+  );
+  const removeMcpTools = useCallback(
+    (id: string) => removeFlowResource(id, "mcp-tools"),
+    [removeFlowResource],
+  );
+
   return {
     flows,
     page,
@@ -218,6 +247,9 @@ const useRemoteFlows = (limit = 10) => {
     error,
     fetchFlows,
     deleteFlow,
+    removeForms,
+    removeSchedules,
+    removeMcpTools,
   };
 };
 
