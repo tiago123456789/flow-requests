@@ -10,6 +10,7 @@ import PackageUtil from "@/utils/package.util";
 import WorkflowAssistantService from "@/services/workflow/workflow-assistant.service";
 import * as workflowRepository from "@/repositories/workflow.repository";
 import * as pluginRepository from "@/repositories/plugins.repository";
+import { getRemoteConfig, normalizeBaseUrl } from "@/hooks/useRemoteConfig";
 
 const packageUtil = new PackageUtil();
 
@@ -80,6 +81,57 @@ function useWorkflow() {
       if (error.response instanceof AxiosError) {
         toast.error(error.response.data.error);
       }
+      setLogs([]);
+    } finally {
+      setIsRunningWorkflow(false);
+    }
+  };
+
+  const runWorkflowRemotely = async (data: {
+    nodes: any[];
+    envData: EnvData[];
+  }) => {
+    const { baseUrl, apiKey } = getRemoteConfig();
+    if (!baseUrl || !apiKey) {
+      toast.error(
+        "Configure the remote flow-requests first (Flows page → Configure remote)",
+      );
+      return;
+    }
+
+    setIsRunningWorkflow(true);
+    setIsLogsModalOpen(true);
+    try {
+      const plugins = await pluginRepository.getAll();
+      const response = await fetch(`${normalizeBaseUrl(baseUrl)}/run`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "api-key": apiKey,
+        },
+        body: JSON.stringify({
+          plugins: plugins || [],
+          flow: {
+            data: {
+              nodes: data.nodes || [],
+              envData: data.envData || [],
+            },
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        throw new Error(
+          errorBody?.error || `Request failed with status ${response.status}`,
+        );
+      }
+
+      const result = await response.json();
+      setLogs(getLogs(result.steps || {}));
+      toast.success("Workflow executed remotely");
+    } catch (error: any) {
+      toast.error(`Failed to run flow remotely: ${error.message}`);
       setLogs([]);
     } finally {
       setIsRunningWorkflow(false);
@@ -245,6 +297,7 @@ function useWorkflow() {
     getWorkflowById,
     workflow,
     runWorkflow,
+    runWorkflowRemotely,
     logs,
     isLogsModalOpen,
     setIsLogsModalOpen,
