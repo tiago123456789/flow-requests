@@ -260,6 +260,22 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
     }
   };
 
+  const handleRemoveResource = async (
+    workflow: any,
+    label: string,
+    remove: (id: string) => Promise<void>,
+  ) => {
+    if (!confirm(`Remove ${label} from remote flow "${workflow.name}"?`)) {
+      return;
+    }
+    try {
+      await remove(workflow.remoteId);
+      toast.success(`Removed ${label} from "${workflow.name}"`);
+    } catch (error: any) {
+      toast.error(`Failed to remove ${label}: ${error.message}`);
+    }
+  };
+
   const handleEdit = (workflow: any) => {
     router.push(`/workflows/edit?id=${workflow.id}`);
   };
@@ -302,6 +318,13 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
         setIsFormBuilderOpen(true);
       }}
       onViewLogs={(w) => setSelectedFlowForLogs(w)}
+      onRemoveForm={(w) => handleRemoveResource(w, "form", remoteFlows.removeForms)}
+      onRemoveScheduler={(w) =>
+        handleRemoveResource(w, "scheduler", remoteFlows.removeSchedules)
+      }
+      onRemoveMcpTools={(w) =>
+        handleRemoveResource(w, "MCP tools", remoteFlows.removeMcpTools)
+      }
     />
   );
 
