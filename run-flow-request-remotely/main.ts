@@ -32,6 +32,7 @@ import {
   authenticateMcpGroupToken,
   createMcpGroup,
   deleteMcpGroup,
+  duplicateMcpGroup,
   getMcpGroup,
   listAvailableMcpTools,
   listMcpGroups,
@@ -737,6 +738,26 @@ app.post("/mcp-groups/:id/reset-token", async (c) => {
   try {
     const { token } = await resetMcpGroupToken(id);
     return c.json({ token });
+  } catch (error) {
+    return handleMcpGroupError(c, error);
+  }
+});
+
+app.post("/mcp-groups/:id/duplicate", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  if (!body) return c.json({ error: "invalid body" }, 400);
+
+  try {
+    const result = await duplicateMcpGroup(id, { name: body.name });
+    return c.json(result, 201);
   } catch (error) {
     return handleMcpGroupError(c, error);
   }

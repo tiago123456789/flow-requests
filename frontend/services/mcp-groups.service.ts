@@ -2,6 +2,7 @@ import { normalizeBaseUrl } from "@/hooks/useRemoteConfig";
 import type {
   AvailableMcpTool,
   CreateMcpGroupResponse,
+  DuplicateMcpGroupResponse,
   McpGroup,
   ResetMcpGroupTokenResponse,
 } from "@/types/mcp-group";
@@ -81,6 +82,23 @@ export function createMcpGroup(
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export function duplicateMcpGroup(
+  baseUrl: string,
+  apiKey: string,
+  id: string,
+  input: { name: string }
+): Promise<DuplicateMcpGroupResponse> {
+  return request<DuplicateMcpGroupResponse>(
+    baseUrl,
+    apiKey,
+    `/mcp-groups/${encodeURIComponent(id)}/duplicate`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    }
+  );
 }
 
 export async function updateMcpGroup(
