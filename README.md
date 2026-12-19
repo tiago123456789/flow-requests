@@ -292,3 +292,4 @@ Use the included skills to help AI agents work with Flow Requests:
 
 - [Create a flow (automation)](skills/create-new-flow-flow-requests.md) — instructions for generating valid flows, including browser and export formats, nodes, expressions, and plugins.
 - [Create a custom plugin](skills/create-custom-plugin-flow-request.md) — instructions for building, testing, and publishing custom Flow Requests nodes.
+- [Run the remote runner locally](skills/run-flow-request-remotely-locally.md) — instructions for starting `run-flow-request-remotely` with Docker Compose, checking `/health`, and connecting the hosted frontend through **Actions → Configure remote**.
