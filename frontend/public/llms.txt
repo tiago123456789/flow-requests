@@ -1,0 +1,84 @@
+# Flow Requests
+
+> Flow Requests is a visual, browser-based workflow builder for API testing and automation. You connect API requests and logic nodes on a drag-and-drop canvas to build multi-step flows. You can then run them in the browser, schedule them, share them as forms, or expose them as MCP tools that AI agents (Claude Code, Codex, OpenCode and others) can call.
+
+## What it is
+
+Flow Requests is for developers and QA testers who build, test and reuse multi-step API automations. It is also for teams that want AI agents to run those automations safely.
+
+- Frontend (this website): Next.js, React, TypeScript, Tailwind CSS and React Flow, statically exported. Flows and installed plugins are stored locally in the browser in IndexedDB.
+- Remote runner (`run-flow-request-remotely`): Deno, Hono, PostgreSQL and MCP. It runs saved flows over HTTP, webhooks, cron schedules and MCP.
+- AI: LangChain.js with OpenRouter for the flow-building assistant, and AssemblyAI for voice input.
+
+## The problem and the solution
+
+Problem:
+- Testing or automating an API often means sending many requests by hand, one after another, and copying values from one response into the next request.
+- Request collections are spread across tools (Insomnia, Postman, Bruno, Apidog) and are hard to turn into repeatable automations.
+- AI agents have no simple, controlled way to run an organization's API automations.
+
+Solution:
+- Build the sequence once as a visual flow, where each step can use the output of the steps before it.
+- Import existing collections or cURL commands instead of starting from zero.
+- Reuse the flow: run it on demand, schedule it with cron, trigger it from a webhook or a public form, or register it as an MCP tool.
+- Control what AI agents can do with MCP groups: each group has its own revocable API key that exposes only the tools selected for it.
+
+## How it works
+
+1. Build a flow on the canvas. A flow is a graph of nodes connected by edges. The native node types are:
+   - `start`: the entry point of the flow.
+   - `api`: an HTTP request.
+   - `condition`: branches the flow on true or false.
+   - `code`: runs custom JavaScript.
+   - `loop`: iterates over a list.
+   Custom plugin nodes add more step types, for example Firecrawl, SerpApi, Linear, Telegram and Mailtrap.
+2. Pass data between steps with expressions:
+   - `{{this.state.steps.<stepName>.output...}}` reads the output of an earlier step.
+   - `{{this.state.envData.MY_VAR}}` reads an environment variable or secret.
+   - `{{this.state.request.body...}}` reads the input of the trigger request.
+3. Run and inspect. Flows run in the browser through the workflow engine (built on the `core-package-mini-n8n` package), and the app shows the logs and result of each step.
+4. Go remote, which is optional. Save a flow to the remote runner to run it through HTTP or webhooks (`POST /webhooks/:id/run`), cron schedules (UTC), form submissions or MCP tool calls. Saved flows, including their env data, are stored in PostgreSQL and encrypted with AES-256-GCM.
+5. Connect AI agents. Point an MCP client at `http://<runner-host>:7000/mcp` with an `api-key` (admin key or an `mg_...` group token). The agent can list and call the flows registered as tools. It can also call tools imported from external MCP servers (HTTP, stdio via npx, uvx or Docker, or an OpenAPI spec URL).
+6. Get help from the AI assistant. It can generate a flow from a text or voice prompt, using the native node definitions and the installed plugins.
+
+## Key features
+
+- Visual workflow builder: a drag-and-drop canvas for multi-step API automations.
+- Import API collections from Insomnia, Postman, Bruno and Apidog, or add a request from a cURL command.
+- MCP server: register a saved flow as an MCP tool with a name, description and input schema.
+- External MCP servers: import tools from third-party MCP servers over HTTP, stdio or an OpenAPI spec.
+- MCP groups: limit each MCP client to selected tools with a revocable `mg_...` JWT API key.
+- Scheduled automations: UTC cron expressions, managed from the workflows list.
+- Form builder: a public form whose submission triggers a saved flow.
+- Metrics: Prometheus metrics for HTTP requests, MCP tool calls and flow executions, with a Grafana dashboard.
+- Copy and paste flows, including their nodes, connections and environment settings.
+- Extensible plugins: custom nodes published to npm and loaded from unpkg. Plugin fields can use code editor and JSON editor inputs.
+- Export and import flows as JSON.
+
+## App pages
+
+- `/`: landing page with an overview of the features.
+- `/workflows/list`: list, import, export, schedule and manage flows.
+- `/workflows/new`: create a new flow on the canvas.
+- `/workflows/edit`: edit and run an existing flow.
+- `/forms`: form builder that links forms to saved flows.
+- `/mcp-groups`: manage MCP groups, their tools and their API keys.
+- `/install-custom-plugins`: install a plugin from a bundle URL and its library name.
+- `/docs`: full documentation.
+
+## Docs
+
+- [What is Flow Requests](https://flow-requests.github.io/docs/#what-is): overview of the product and its features.
+- [How to create a flow](https://flow-requests.github.io/docs/#how-to-create-flow): build your first flow step by step.
+- [Create a custom plugin](https://flow-requests.github.io/docs/#create-plugin): build, publish and install new node types.
+- [Remote workflow runner](https://flow-requests.github.io/docs/#remote-runner): run flows over HTTP, webhooks, schedules and MCP.
+- [MCP groups](https://flow-requests.github.io/docs/#mcp-groups-detail): give AI clients scoped access to tools.
+- [AI agent skills](https://flow-requests.github.io/docs/#skills-overview): instructions that help AI agents create flows, plugins and forms.
+
+## Optional
+
+- [Project README](https://github.com/tiago123456789/flow-requests/blob/master/README.md): full feature reference, plugins and MCP groups.
+- [Remote runner README](https://github.com/tiago123456789/flow-requests/blob/master/run-flow-request-remotely/README.MD): configuration, Docker, routes and MCP tools.
+- [Skill: create a flow](https://github.com/tiago123456789/flow-requests/blob/master/skills/create-new-flow-flow-requests.md): flow JSON format, nodes and expressions.
+- [Skill: create a custom plugin](https://github.com/tiago123456789/flow-requests/blob/master/skills/create-custom-plugin-flow-request.md): plugin development guide.
+- [Skill: create a form-triggered flow](https://github.com/tiago123456789/flow-requests/blob/master/skills/create-form-trigger-flow-flow-requests.md): build flows triggered by forms.
