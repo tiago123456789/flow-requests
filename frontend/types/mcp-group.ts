@@ -22,3 +22,8 @@ export interface CreateMcpGroupResponse {
 export interface ResetMcpGroupTokenResponse {
   token: string;
 }
+
+export interface DuplicateMcpGroupResponse extends CreateMcpGroupResponse {
+  source_group_id: string;
+  skipped_tools: string[];
+}

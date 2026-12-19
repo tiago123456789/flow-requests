@@ -124,6 +124,7 @@ Once connected, OpenCode can use the remote runner's built-in tools and any dyna
 | `list_mcp_groups` | Lists the MCP groups with their names and selected tools. |
 | `revoke_mcp_group_token` | Replaces a group's `mg_...` token so the previous token stops working immediately. |
 | `delete_mcp_group` | Deletes an MCP group by ID; its token stops working immediately. |
+| `duplicate_mcp_group` | Duplicates an MCP group (`mcpGroupId`, `name`): creates a new group with the same tools and a newly generated `mg_...` token. Tools that no longer exist are skipped. Requires the admin API key. |
 | `register_mcp_server` | Connects to a third-party MCP server and imports its tools as proxy entries. Supports `http`, `stdio`, and `open-api` transports; returns an error if the server exposes no tools. |
 | `list_mcp_tools` | Lists available MCP tools (built-in and dynamic), optionally filtered by `server_name` or tool `name` (case-insensitive substring). Requires the admin API key. |
 | `create_mcp_group` | Creates an MCP group with selected tools and returns its new `mg_...` token. A group token can only create groups using tools available to that group. |
@@ -158,6 +159,12 @@ curl -X POST http://localhost:7000/mcp-groups \
 # Reset the group token; the previous token stops working immediately
 curl -X POST http://localhost:7000/mcp-groups/group-id/reset-token \
   -H 'api-key: replace-with-a-secret-key'
+
+# Duplicate a group: same tools, new name and a newly generated token
+curl -X POST http://localhost:7000/mcp-groups/group-id/duplicate \
+  -H 'api-key: replace-with-a-secret-key' \
+  -H 'content-type: application/json' \
+  -d '{"name":"employee-copy"}'
 
 # Remove one tool from the group
 curl -X DELETE http://localhost:7000/mcp-groups/group-id/tools/run_flow_request \
@@ -199,6 +206,7 @@ Protected routes require the admin `api-key` header (or an `api-key` query param
 | `GET`, `POST /mcp-groups` | List MCP groups or create one with selected tools. |
 | `GET`, `PUT`, `DELETE /mcp-groups/:id` | Inspect, update, or delete an MCP group by ID. |
 | `POST /mcp-groups/:id/reset-token` | Replace the group token and return the new one. |
+| `POST /mcp-groups/:id/duplicate` | Create a new group (body `{ "name" }`) with the same tools as `:id` and return it with its new token. |
 | `DELETE /mcp-groups/:id/tools/:toolName` | Remove a tool from an MCP group. |
 | `POST /webhooks/:id_flow_request/run` | Execute a saved flow request by UUID; requires `WEBHOOK_MODE=true`. |
 | `GET /metrics` | Expose Prometheus metrics for HTTP requests, MCP tool calls, and flow executions; no API key required. |

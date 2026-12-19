@@ -204,6 +204,41 @@ export async function createMcpGroup(
   return { group: toMcpGroupView(group), token };
 }
 
+/**
+ * Creates a new MCP group with the same tools as the source group.
+ * The new group always receives a freshly generated mg_ token: the source
+ * group's token is never copied (it is unique and identifies the source).
+ * Tools that no longer exist (e.g. a deleted dynamic flow) are skipped.
+ */
+export async function duplicateMcpGroup(
+  sourceId: string,
+  input: { name: unknown },
+): Promise<{
+  group: McpGroupView;
+  token: string;
+  source_group_id: string;
+  skipped_tools: string[];
+}> {
+  const source = await getMcpGroup(sourceId);
+  if (!source) throw new McpGroupError(404, "MCP group not found");
+
+  const available = await getAvailableToolNameSet();
+  const tools = source.tools.filter((name) => available.has(name));
+  const skippedTools = source.tools.filter((name) => !available.has(name));
+
+  const { group, token } = await createMcpGroup({
+    name: input.name,
+    tools,
+  });
+
+  return {
+    group,
+    token,
+    source_group_id: source.id,
+    skipped_tools: skippedTools,
+  };
+}
+
 export async function updateMcpGroup(
   id: string,
   input: { name?: unknown; tools?: unknown },

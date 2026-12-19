@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Check,
   Copy,
+  CopyPlus,
   KeyRound,
   Loader2,
   Pencil,
@@ -45,6 +46,7 @@ import {
 import {
   createMcpGroup,
   deleteMcpGroup,
+  duplicateMcpGroup,
   fetchAvailableMcpTools,
   fetchMcpGroups,
   removeMcpGroupTool,
@@ -81,6 +83,12 @@ export default function McpGroupsPage() {
   const [isTokenOpen, setIsTokenOpen] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [tokenGroupName, setTokenGroupName] = useState("");
+
+  const [duplicatingGroup, setDuplicatingGroup] = useState<McpGroup | null>(
+    null
+  );
+  const [duplicateName, setDuplicateName] = useState("");
+  const [isDuplicating, setIsDuplicating] = useState(false);
 
   const fetchData = useCallback(
     async (nextEndpoint: string, nextAdminKey: string) => {
@@ -246,6 +254,61 @@ export default function McpGroupsPage() {
       toast.error(`Failed to save MCP group: ${getErrorMessage(saveError)}`);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const openDuplicate = (group: McpGroup) => {
+    setDuplicatingGroup(group);
+    setDuplicateName(`${group.name} (copy)`);
+  };
+
+  const closeDuplicate = () => {
+    setDuplicatingGroup(null);
+    setDuplicateName("");
+  };
+
+  const handleDuplicate = async () => {
+    if (!duplicatingGroup || isDuplicating) return;
+    if (!endpoint.trim() || !adminKey.trim()) {
+      toast.error("Configure the remote endpoint and admin API key first");
+      return;
+    }
+
+    const trimmedName = duplicateName.trim();
+    if (!trimmedName) {
+      toast.error("Please enter a group name");
+      return;
+    }
+    if (trimmedName.length > 255) {
+      toast.error("Group name must be 255 characters or fewer");
+      return;
+    }
+
+    setIsDuplicating(true);
+    try {
+      const result = await duplicateMcpGroup(
+        endpoint,
+        adminKey,
+        duplicatingGroup.id,
+        { name: trimmedName }
+      );
+      setGroups((previous) => [result.group, ...previous]);
+      closeDuplicate();
+      setToken(result.token);
+      setTokenGroupName(result.group.name);
+      setIsTokenOpen(true);
+      toast.success(`MCP group "${result.group.name}" duplicated`);
+      if (result.skipped_tools.length > 0) {
+        toast.warning(
+          `Skipped tools that no longer exist: ${result.skipped_tools.join(", ")}`
+        );
+      }
+    } catch (duplicateError) {
+      toast.error(
+        `Failed to duplicate MCP group: ${getErrorMessage(duplicateError)}`
+      );
+    } finally {
+      setIsDuplicating(false);
     }
   };
 
@@ -488,6 +551,15 @@ export default function McpGroupsPage() {
                   <Button
                     size="sm"
                     variant="outline"
+                    onClick={() => openDuplicate(group)}
+                    disabled={busyAction !== null}
+                  >
+                    <CopyPlus />
+                    Duplicate
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => void handleResetToken(group)}
                     disabled={busyAction !== null}
                   >
@@ -643,6 +715,79 @@ export default function McpGroupsPage() {
               {editingGroup ? "Save changes" : "Create group"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={duplicatingGroup !== null}
+        onOpenChange={(open) => {
+          if (!open && !isDuplicating) closeDuplicate();
+        }}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="truncate">
+              {duplicatingGroup
+                ? `Duplicate "${duplicatingGroup.name}"`
+                : "Duplicate MCP group"}
+            </DialogTitle>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleDuplicate();
+            }}
+          >
+            <div className="space-y-2">
+              <Label htmlFor="mcp-group-duplicate-name">Name</Label>
+              <Input
+                id="mcp-group-duplicate-name"
+                type="text"
+                autoFocus
+                value={duplicateName}
+                onChange={(event) => setDuplicateName(event.target.value)}
+                disabled={isDuplicating}
+              />
+            </div>
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                {duplicatingGroup?.tools.length ?? 0} tools will be copied. A
+                new API key will be generated for the new group.
+              </p>
+              {duplicatingGroup && duplicatingGroup.tools.length > 0 && (
+                <div className="flex max-h-40 flex-wrap gap-2 overflow-y-auto">
+                  {duplicatingGroup.tools.map((toolName) => (
+                    <Badge
+                      key={toolName}
+                      variant="outline"
+                      className="font-mono text-xs"
+                    >
+                      {toolName}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeDuplicate}
+                disabled={isDuplicating}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isDuplicating}>
+                {isDuplicating ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  <CopyPlus />
+                )}
+                Duplicate
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
