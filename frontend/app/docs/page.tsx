@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { CopyPromptButton } from "@/components/copy-prompt-button";
 
 const SETUP_LOCAL_PROMPT = `Set up and run the Flow Requests backend locally using this skill:
-https://raw.githubusercontent.com/tiago123456789/flow-requests/refs/heads/feature/instruction-prompt-run-local/skills/run-flow-request-remotely-locally.md
+https://raw.githubusercontent.com/tiago123456789/flow-requests/refs/heads/master/skills/run-flow-request-remotely-locally.md
 
 Download and read the skill, then execute its instructions.
 
