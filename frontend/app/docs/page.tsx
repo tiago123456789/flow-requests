@@ -1,5 +1,32 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { CopyPromptButton } from "@/components/copy-prompt-button";
+
+const SETUP_LOCAL_PROMPT = `Set up and run the Flow Requests backend locally using this skill:
+https://raw.githubusercontent.com/tiago123456789/flow-requests/refs/heads/feature/instruction-prompt-run-local/skills/run-flow-request-remotely-locally.md
+
+Download and read the skill, then execute its instructions.
+
+Requirements:
+- Follow applicable workspace instructions.
+- Reuse an existing repository checkout if available; otherwise clone it.
+- Preserve existing local changes, configuration, and database data.
+- Verify Docker and Docker Compose are available.
+- If .env is missing, create it from .env.example and generate the required secrets.
+- Start the local Docker Compose stack.
+- Verify http://localhost:7000/health returns {"message":"ok"}.
+- If startup fails, inspect logs and resolve the issue without deleting existing data.
+- Never expose secrets except the API key needed for browser configuration.
+- Leave the application running when finished.
+
+Return:
+1. The application link: https://flow-requests.vercel.app/workflows/list
+2. The local backend endpoint.
+3. The API key.
+4. Brief instructions for Actions → Configure remote → Save.
+5. Whether the health check passed.
+
+Perform the setup, rather than only describing the steps. If your environment cannot execute commands, clearly explain the limitation and provide the commands I need to run.`;
 
 export default function DocsPage() {
   return (
@@ -101,6 +128,9 @@ export default function DocsPage() {
 
             <a href="#remote-runner" className="block py-1 pt-3 text-muted-foreground hover:text-foreground">
               Remote runner
+            </a>
+            <a href="#setup-local-prompt" className="block py-1 text-muted-foreground hover:text-foreground">
+              Set up on your machine
             </a>
             <a href="#mcp-groups-detail" className="block py-1 text-muted-foreground hover:text-foreground">
               MCP groups in depth
@@ -914,6 +944,18 @@ npm publish --access public`}</pre>
                 remote actions (save flow, create MCP tool, schedule, etc.).
               </li>
             </ol>
+          </section>
+
+          {/* ── Setup prompt ── */}
+          <section id="setup-local-prompt" className="scroll-mt-8">
+            <h2 className="text-3xl font-bold mb-4">Prompt to setup the flow request on your own machine</h2>
+            <p className="text-muted-foreground leading-7 mb-4">
+              Copy and paste this prompt into any AI coding agent with terminal access:
+            </p>
+            <div className="flex justify-end mb-2">
+              <CopyPromptButton text={SETUP_LOCAL_PROMPT} />
+            </div>
+            <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto whitespace-pre-wrap">{SETUP_LOCAL_PROMPT}</pre>
           </section>
 
           {/* ── MCP groups in depth ── */}
