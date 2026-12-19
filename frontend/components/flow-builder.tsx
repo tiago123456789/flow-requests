@@ -32,7 +32,14 @@ import {
   Settings,
   ClipboardCopy,
   ClipboardPaste,
+  ChevronDown,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { z } from "zod";
 import { CodeNode } from "./nodes/code-node";
 import { EnvDataModal } from "./env-data-modal";
@@ -118,6 +125,7 @@ export default function FlowBuilder({
   const {
     updateWorkflow,
     runWorkflow,
+    runWorkflowRemotely,
     logs,
     isLogsModalOpen,
     setIsLogsModalOpen,
@@ -466,7 +474,9 @@ export default function FlowBuilder({
     }
   };
 
-  const saveWorkflow = async (isTest: boolean = false) => {
+  const saveWorkflow = async (
+    runMode: "local" | "remote" | null = null,
+  ) => {
     if (nodes.length == 0) {
       toast.error("You need at least one node to start the Worflow");
       return;
@@ -540,7 +550,15 @@ export default function FlowBuilder({
       );
     }
 
-    if (isTest) {
+    if (runMode === "remote") {
+      runWorkflowRemotely({
+        nodes: [...workflow.nodes],
+        envData: [...envData],
+      });
+      return;
+    }
+
+    if (runMode === "local") {
       runWorkflow({
         isEditMode: worlflowToEditId != null,
         workflowId: worlflowToEditId,
@@ -772,14 +790,29 @@ export default function FlowBuilder({
                 <Upload className="mr-2 h-4 w-4" />
                 Upload Collections
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => saveWorkflow(true)}
-              >
-                <Play className="mr-2 h-4 w-4" />
-                Run Flow
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isRunningWorkflow}
+                  >
+                    <Play className="mr-2 h-4 w-4" />
+                    Run Flow
+                    <ChevronDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => saveWorkflow("local")}>
+                    <Play className="mr-2 h-4 w-4" />
+                    Run flow
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => saveWorkflow("remote")}>
+                    <Globe className="mr-2 h-4 w-4" />
+                    Run flow remotely
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <Button
                 size="sm"
                 variant="outline"
