@@ -26,6 +26,11 @@ import { getFlowLogsPage } from "./utils/flow-logs.util.ts";
 import { renderFormHtml } from "./utils/form-render.util.ts";
 import { validateFormFlowData } from "./utils/form-flow.util.ts";
 import { deleteFlowRequest } from "./utils/delete-flow-request.util.ts";
+import {
+  duplicateFlowRequest,
+  FlowRequestNameConflictError,
+  renameFlowRequest,
+} from "./utils/flow-request-mutations.util.ts";
 import { deleteFlowMcpTools } from "./utils/delete-flow-mcp-tools.util.ts";
 import { Cron } from "croner";
 import { startScheduler } from "./scheduler.ts";
@@ -480,6 +485,44 @@ app.delete("/flow-requests/:id", async (c) => {
     mcp_flows_deleted: deleted.mcpFlowsDeleted,
     sync: syncResult,
   });
+});
+
+app.patch("/flow-requests/:id", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+  const body = await c.req.json().catch(() => null);
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  if (!name) return c.json({ error: "name is required" }, 400);
+
+  try {
+    const renamed = await renameFlowRequest(id, name);
+    if (!renamed) return c.json({ error: "flow_request not found" }, 404);
+    return c.json(renamed);
+  } catch (error) {
+    if (error instanceof FlowRequestNameConflictError) {
+      return c.json({ error: error.message }, 409);
+    }
+    throw error;
+  }
+});
+
+app.post("/flow-requests/:id/duplicate", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+
+  const duplicated = await duplicateFlowRequest(id);
+  if (!duplicated) return c.json({ error: "flow_request not found" }, 404);
+  return c.json(duplicated, 201);
 });
 
 async function flowRequestExists(id: string): Promise<boolean> {

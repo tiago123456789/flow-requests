@@ -16,6 +16,7 @@ interface WorkflowRowActionsProps {
   source: WorkflowSource;
   onDelete: (workflow: any) => void;
   onEdit: (workflow: any) => void;
+  onDuplicate: (workflow: any) => void;
   onConvertToN8n: (workflow: any) => void;
   onRunFromAnywhere: (workflow: any) => void;
   onSaveFlowRequest?: (workflow: any) => void;
@@ -33,6 +34,7 @@ const WorkflowRowActions = ({
   source,
   onDelete,
   onEdit,
+  onDuplicate,
   onConvertToN8n,
   onRunFromAnywhere,
   onSaveFlowRequest,
@@ -65,6 +67,9 @@ const WorkflowRowActions = ({
               Edit
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem onClick={() => onDuplicate(workflow)}>
+            Duplicate
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onConvertToN8n(workflow)}>
             Convert to N8N
           </DropdownMenuItem>
