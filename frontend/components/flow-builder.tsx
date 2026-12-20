@@ -58,6 +58,7 @@ import ChatComponent from "./chat-component";
 import * as OptionMenuUtil from "@/utils/option-menu";
 import { parse } from "@/utils/parse-insominia-file.util";
 import { normalizeEnvData } from "@/utils/env-data";
+import { isPropertyVisible } from "@/utils/property-visibility.util";
 import {
   DEFAULT_VALUES,
   INITIAL_NODES,
@@ -496,28 +497,38 @@ export default function FlowBuilder({
 
       const isCustomNode = !validationDataNodeTypes[item.type];
       if (isCustomNode) {
-        const schema = {};
+        const schema: { [key: string]: z.ZodTypeAny } = {};
+        const labelByName: { [key: string]: string } = {};
         const config: { [key: string]: any } = item.data;
-        config.properties
-          .filter((property: any) => property.required)
+        (config.properties || [])
+          .filter(
+            (property: any) =>
+              property.name &&
+              property.required &&
+              isPropertyVisible(property, config),
+          )
           .forEach((property: { [key: string]: any }) => {
-            if (property.name) {
-              const isRequired = property.required;
-              if (isRequired) {
-                // @ts-ignore
-                schema[property.name] = z.string();
-              } else {
-                // @ts-ignore
-                schema[property.name] = z.string().optional();
-              }
-            }
+            labelByName[property.name] = property.label || property.name;
+            schema[property.name] = z.union([
+              z.string().trim().min(1),
+              z.number(),
+              z.boolean(),
+            ]);
           });
 
         const schemaValidation = z.object(schema);
         const result = schemaValidation.safeParse(item.data);
         if (!result.success) {
+          const missingFields = Array.from(
+            new Set(
+              result.error.issues.map((issue) => {
+                const name = String(issue.path[0]);
+                return labelByName[name] || name;
+              }),
+            ),
+          );
           toast.error(
-            `You need to fill the information of the node ${item.data.name}`,
+            `Node ${item.data.name}: fill the required field(s): ${missingFields.join(", ")}`,
           );
           return;
         }
