@@ -23,6 +23,7 @@ import NativeNodeType from "@/types/native-node-type.type";
 import VariableInput from "./variable-input";
 import { CodeEditor } from "./code-editor";
 import JsonEditorField from "./json-editor-field";
+import { isPropertyVisible } from "@/utils/property-visibility.util";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import {
   Tooltip,
@@ -424,17 +425,8 @@ export default function NodeConfigPanel({
             const requiredOrOptional = property.required
               ? "(Required)"
               : "(Optional)";
-            const hasConditionShow = property?.conditionShow?.length > 0;
-            if (hasConditionShow) {
-              const resultVerifications = property.conditionShow.filter(
-                (condition: any) => {
-                  return config[condition.keyCheck] == condition.valueExpected;
-                },
-              );
-
-              if (resultVerifications.length != property.conditionShow.length) {
-                return null;
-              }
+            if (!isPropertyVisible(property, config)) {
+              return null;
             }
 
             const propertyLabel = (
