@@ -1,0 +1,33 @@
+name: Write Changelog or no technical person
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  pull-requests: write
+  contents: write
+
+jobs:
+  rewrite-changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+
+      # Step 3: Install dependencies
+      - name: Install Dependencies
+        run: npm --version && npm install -g opencode-ai@latest
+
+      - name: Run prompt
+        run: |
+          opencode run "Read the file CHANGELOG.md, generate a new version in english and for no technical person and group by date and time on format DD/MM/YYYY. PS: replace the ./CHANGELOG.md with the changelog generated"
+
+      - name: Commit and Push Changes
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "chore: automatically update CHANGELOG.md"
+          file_pattern: "CHANGELOG.md"
