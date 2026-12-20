@@ -1,7 +1,7 @@
 {
   "name": "gmail-smtp-plugin-flow-requests",
-  "version": "1.1.0",
-  "description": "Gmail plugin for Flow Requests - send email through Gmail SMTP (nodemailer) or read emails through Gmail IMAP (imapflow) using an App Password",
+  "version": "1.2.0",
+  "description": "Gmail plugin for Flow Requests - send email through Gmail SMTP (nodemailer) or read emails through Gmail IMAP (imapflow) using an App Password, or delete emails (move to Trash) through IMAP",
   "main": "dist/deno-bundle.js",
   "browser": "dist/bundle.js",
   "types": "dist/index.d.ts",

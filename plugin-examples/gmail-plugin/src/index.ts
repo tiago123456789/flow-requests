@@ -4,6 +4,7 @@ import {
   NodeInput,
   NodeReturn,
 } from "core-package-mini-n8n";
+import type { ImapFlow as ImapFlowClient } from "npm:imapflow";
 
 // Gmail SMTP settings. Port 465 uses implicit TLS.
 const GMAIL_SMTP_HOST = "smtp.gmail.com";
@@ -18,6 +19,7 @@ const DEFAULT_LIMIT = 10;
 
 const SHOW_ON_SEND = { keyCheck: "action", valueExpected: "send" };
 const SHOW_ON_READ = { keyCheck: "action", valueExpected: "read" };
+const SHOW_ON_DELETE = { keyCheck: "action", valueExpected: "delete" };
 
 class GmailSmtpNode extends NodeBase {
   constructor(state: any) {
@@ -29,9 +31,9 @@ class GmailSmtpNode extends NodeBase {
       name: "GmailSmtpNode", // name === type === output.library in webpack.config.cjs
       type: "GmailSmtpNode", // name === type === output.library in webpack.config.cjs
       description:
-        "Send email through Gmail SMTP or read emails through Gmail IMAP using an App Password",
+        "Send email through Gmail SMTP, or read or delete emails through Gmail IMAP, using an App Password",
       ai_description:
-        "Gmail node with two actions selected by the 'action' setting. 'send': sends an email through Gmail's SMTP server (smtp.gmail.com:465), supports plain-text or HTML bodies, multiple comma-separated recipients, cc, bcc and reply-to. 'read': reads emails from a Gmail mailbox through IMAP (imap.gmail.com:993), optionally only those received since a date, newest first, up to a limit, and returns them as data.emails. Both authenticate with a Gmail address and a Google App Password. Only works when the flow runs server-side (Deno); browsers cannot open SMTP/IMAP connections.",
+        "Gmail node with three actions selected by the 'action' setting. 'send': sends an email through Gmail's SMTP server (smtp.gmail.com:465), supports plain-text or HTML bodies, multiple comma-separated recipients, cc, bcc and reply-to. 'read': reads emails from a Gmail mailbox through IMAP (imap.gmail.com:993), optionally only those received since a date, newest first, up to a limit, and returns them as data.emails. 'delete': moves emails, identified by their IMAP UID (the 'uid' returned by 'read') in a mailbox, to the Gmail Trash through IMAP. All actions authenticate with a Gmail address and a Google App Password. Only works when the flow runs server-side (Deno); browsers cannot open SMTP/IMAP connections.",
       properties: [
         {
           label: "Ação",
@@ -40,12 +42,13 @@ class GmailSmtpNode extends NodeBase {
           required: true,
           default: "send",
           // @ts-ignore
-          info: "Choose what the node does: send an email (SMTP) or read emails from a mailbox (IMAP).",
+          info: "Choose what the node does: send an email (SMTP), read emails from a mailbox (IMAP) or delete emails by UID (IMAP, moved to Trash).",
           ai_description:
-            "Either 'send' (send an email) or 'read' (read emails and return them)",
+            "One of 'send' (send an email), 'read' (read emails and return them) or 'delete' (move emails with the given UIDs to Trash)",
           options: [
             { label: "Enviar email", value: "send" },
             { label: "Ler emails", value: "read" },
+            { label: "Deletar email", value: "delete" },
           ],
         },
         {
@@ -208,6 +211,30 @@ class GmailSmtpNode extends NodeBase {
           ai_description: "Maximum number of most recent emails to return, default 10",
           conditionShow: [SHOW_ON_READ],
         },
+        {
+          label: "Mailbox",
+          name: "deleteMailbox",
+          type: "text",
+          required: false,
+          default: DEFAULT_MAILBOX,
+          // @ts-ignore
+          info: "Mailbox (folder) the email is in. Defaults to INBOX. UIDs are only valid inside the mailbox they came from, so use the same mailbox you read from.",
+          ai_description:
+            "IMAP mailbox the UIDs belong to, default 'INBOX'; must match the mailbox used by the 'read' action",
+          conditionShow: [SHOW_ON_DELETE],
+        },
+        {
+          label: "Email UID",
+          name: "uid",
+          type: "text",
+          required: true,
+          default: null,
+          // @ts-ignore
+          info: "UID of the email to delete, as returned by 'Ler emails' (data.emails[].uid). Separate multiple UIDs with commas. The email is moved to the Gmail Trash.",
+          ai_description:
+            "IMAP UID(s) to delete, comma-separated, e.g. {{ steps.readGmail.output.data.emails[0].uid }} or '12, 15'",
+          conditionShow: [SHOW_ON_DELETE],
+        },
       ],
     };
   }
@@ -238,6 +265,9 @@ class GmailSmtpNode extends NodeBase {
     // setting existed keep working.
     if (setting.action === "read") {
       return this.readEmails(setting, user, pass);
+    }
+    if (setting.action === "delete") {
+      return this.deleteEmails(setting, user, pass);
     }
     return this.sendEmail(setting, user, pass);
   }
@@ -338,28 +368,12 @@ class GmailSmtpNode extends NodeBase {
       }
     }
 
-    // Lazy remote imports: IMAP needs raw TCP sockets (server runtime only).
-    // webpackIgnore keeps these modules out of the browser bundle.
-    const { ImapFlow } = await import(
-      /* webpackIgnore: true */ "npm:imapflow"
-    );
+    // Lazy remote import: mailparser is Deno-only, like imapflow.
     const { simpleParser } = await import(
       /* webpackIgnore: true */ "npm:mailparser"
     );
 
-    const client = new ImapFlow({
-      host: GMAIL_IMAP_HOST,
-      port: GMAIL_IMAP_PORT,
-      secure: true,
-      auth: { user, pass },
-      logger: false,
-    });
-
-    let lock: { release(): void } | undefined;
-    try {
-      await client.connect();
-      lock = await client.getMailboxLock(mailbox);
-
+    return this.withMailbox(user, pass, mailbox, async (client) => {
       const found = await client.search(since ? { since } : { all: true }, {
         uid: true,
       });
@@ -395,6 +409,96 @@ class GmailSmtpNode extends NodeBase {
         ok: true,
         data: { mailbox, total: emails.length, emails },
       };
+    });
+  }
+
+  private async deleteEmails(
+    setting: NodeInput["settings"],
+    user: string,
+    pass: string
+  ): Promise<NodeReturn> {
+    const uidRaw = this.optional(setting.uid);
+    if (uidRaw === undefined) {
+      throw new Error("You need to provide the email UID to delete");
+    }
+    const uids = uidRaw.split(",").map((part) => part.trim());
+    if (uids.some((part) => !/^[1-9]\d*$/.test(part))) {
+      throw new Error(
+        `Invalid 'uid': ${uidRaw}. Use a positive number or comma-separated numbers`
+      );
+    }
+    const uidNumbers = uids.map(Number);
+
+    const mailbox = this.optional(setting.deleteMailbox) ?? DEFAULT_MAILBOX;
+
+    return this.withMailbox(
+      user,
+      pass,
+      mailbox,
+      async (client) => {
+        // Gmail localizes folder names (e.g. "[Gmail]/Lixeira"), so find the
+        // Trash by its special-use flag instead of by name.
+        const folders = await client.list();
+        const trash = folders.find((f) => f.specialUse === "\\Trash")?.path;
+        if (!trash) {
+          return { ok: false, error: "Could not find the Gmail Trash folder" };
+        }
+
+        const notFound = {
+          ok: false,
+          error: `No email found with uid ${uidNumbers.join(", ")} in ${mailbox}`,
+        };
+
+        let deleted: number[];
+        if (mailbox === trash) {
+          // Already in Trash: deleting from Trash removes it permanently.
+          const ok = await client.messageDelete(uidNumbers, { uid: true });
+          if (!ok) return notFound;
+          deleted = uidNumbers;
+        } else {
+          // A plain IMAP delete on Gmail only archives; moving to Trash
+          // really deletes (Gmail purges Trash after 30 days).
+          const moved = await client.messageMove(uidNumbers, trash, {
+            uid: true,
+          });
+          deleted = moved && moved.uidMap ? Array.from(moved.uidMap.keys()) : [];
+          if (deleted.length === 0) return notFound;
+        }
+
+        return { ok: true, data: { mailbox, trash, deleted } };
+      }
+    );
+  }
+
+  /**
+   * Opens an IMAP connection, locks `mailbox`, runs `fn`, then always
+   * releases the lock and logs out. IMAP errors become `{ ok: false }`.
+   */
+  private async withMailbox(
+    user: string,
+    pass: string,
+    mailbox: string,
+    fn: (client: ImapFlowClient) => Promise<NodeReturn>
+  ): Promise<NodeReturn> {
+    // Lazy remote import: IMAP needs raw TCP sockets (server runtime only).
+    // webpackIgnore keeps this module out of the browser bundle.
+    const { ImapFlow } = await import(
+      /* webpackIgnore: true */ "npm:imapflow"
+    );
+
+    const client = new ImapFlow({
+      host: GMAIL_IMAP_HOST,
+      port: GMAIL_IMAP_PORT,
+      secure: true,
+      auth: { user, pass },
+      logger: false,
+    });
+
+    let lock: { release(): void } | undefined;
+    try {
+      await client.connect();
+      lock = await client.getMailboxLock(mailbox);
+      return await fn(client);
     } catch (error: any) {
       // imapflow puts the server's reason (e.g. "Invalid credentials") in
       // responseText; error.message is often just "Command failed".
