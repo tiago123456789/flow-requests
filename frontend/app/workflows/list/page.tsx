@@ -227,6 +227,17 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
     if (activeTab === "remote") fetchRemoteFlows(1);
   }, [activeTab, fetchRemoteFlows]);
 
+  // Debounced server-side name filter; a new filter always resets to page 1.
+  const [nameFilter, setNameFilter] = useState("");
+  const appliedNameFilter = remoteFlows.name;
+  useEffect(() => {
+    if (activeTab !== "remote") return;
+    const term = nameFilter.trim();
+    if (term === appliedNameFilter) return;
+    const timer = setTimeout(() => fetchRemoteFlows(1, term), 400);
+    return () => clearTimeout(timer);
+  }, [nameFilter, appliedNameFilter, activeTab, fetchRemoteFlows]);
+
   const changeTab = (value: string) => {
     const tab: WorkflowSource = value === "remote" ? "remote" : "local";
     setActiveTab(tab);
@@ -546,6 +557,23 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
           {renderTable(workflows, "local", "No local flows yet.")}
         </TabsContent>
         <TabsContent value="remote">
+          {remoteFlows.error !== REMOTE_NOT_CONFIGURED_ERROR && (
+            <div className="flex items-center gap-2 py-3">
+              <Input
+                type="text"
+                placeholder="Filter by name..."
+                aria-label="Filter remote flows by name"
+                className="max-w-sm"
+                value={nameFilter}
+                onChange={(e) => setNameFilter(e.target.value)}
+              />
+              {nameFilter && (
+                <Button size="sm" variant="outline" onClick={() => setNameFilter("")}>
+                  Clear
+                </Button>
+              )}
+            </div>
+          )}
           {remoteFlows.error ? (
             <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 space-y-3">
               <p>{remoteFlows.error}</p>
@@ -570,7 +598,13 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
             </p>
           ) : (
             <>
-              {renderTable(remoteFlows.flows, "remote", "No remote flows found.")}
+              {renderTable(
+                remoteFlows.flows,
+                "remote",
+                remoteFlows.name
+                  ? `No remote flows match "${remoteFlows.name}".`
+                  : "No remote flows found.",
+              )}
               <div className="flex items-center justify-end gap-3 py-4 text-sm">
                 <Button
                   size="sm"

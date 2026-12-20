@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { getRemoteConfig, normalizeBaseUrl } from "@/hooks/useRemoteConfig";
 
 export interface RemoteFlowSchedule {
@@ -145,9 +145,15 @@ const useRemoteFlows = (limit = 10) => {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  // Ref keeps the active filter without changing fetchFlows' identity,
+  // so page-only refreshes (pagination, deletes, modal closes) keep the filter.
+  const nameRef = useRef("");
 
   const fetchFlows = useCallback(
-    async (nextPage = 1) => {
+    async (nextPage = 1, nextName: string = nameRef.current) => {
+      nameRef.current = nextName;
+      setName(nextName);
       const { baseUrl, apiKey } = getRemoteConfig();
       if (!baseUrl) {
         setFlows([]);
@@ -164,6 +170,7 @@ const useRemoteFlows = (limit = 10) => {
           page: String(nextPage),
           limit: String(limit),
         });
+        if (nextName) params.set("name", nextName);
         const response = await fetch(
           `${normalizeBaseUrl(baseUrl)}/flow-requests?${params}`,
           { headers: { "api-key": apiKey } },
@@ -245,6 +252,7 @@ const useRemoteFlows = (limit = 10) => {
     totalPages,
     isLoading,
     error,
+    name,
     fetchFlows,
     deleteFlow,
     removeForms,

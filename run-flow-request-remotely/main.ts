@@ -177,12 +177,15 @@ app.get("/flow-requests", async (c) => {
   const limit = Number.isFinite(parsedLimit)
     ? Math.min(Math.max(parsedLimit, 1), 100)
     : 10;
-  const search = (c.req.query("search") ?? "").trim();
+  // `name` filters by flow name; `search` is kept as an alias for older clients.
+  const search = (c.req.query("name") ?? c.req.query("search") ?? "").trim();
+  // Escape LIKE wildcards so the term matches literally (Postgres escape char is `\`).
+  const escapedSearch = search.replace(/[\\%_]/g, "\\$&");
 
   const db = getDb();
   const baseQuery = () => {
     const query = db("flow_requests");
-    if (search) query.whereILike("name", `%${search}%`);
+    if (search) query.whereILike("name", `%${escapedSearch}%`);
     return query;
   };
 
