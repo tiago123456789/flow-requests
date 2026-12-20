@@ -1,14 +1,14 @@
 # Changelog
 
-A simple, plain-English record of what’s new in Flow Requests.
+A simple, plain-English summary of what’s new in Flow Requests, grouped by date and time.
 
 ## 2026-12-20
 
 ### 13:09
 
-**Flow Requests is here!** It helps you automate the repetitive things you do online by putting steps together like building blocks. No coding needed.
+**Flow Requests is here!** It helps you automate repetitive things you do online by putting steps together like building blocks. No coding needed.
 
-- **Build tasks visually.** Drag and drop steps onto a canvas and connect them. Your task can visit a website, make decisions, repeat actions for each item in a list, and more.
+- **Build tasks visually.** Drag and drop steps onto a canvas and connect them. Your task can visit a website, make decisions, repeat actions for a list of items, and more.
 - **Steps that share information.** Each step can use what the previous one found, so everything flows smoothly from start to finish.
 - **Get started in seconds.** If you already use Postman, Insomnia, Bruno, or Apidog, you can bring your work over in one click instead of starting from scratch.
 - **See exactly what happened.** When a task runs, you get a clear, step-by-step report showing what went in, what came out, and what went wrong (if anything did).
