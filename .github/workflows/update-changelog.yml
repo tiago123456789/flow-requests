@@ -2,7 +2,7 @@ name: Write Changelog or no technical person
 
 on:
   push:
-    branches: [main]
+    branches: [master, main]
 
 permissions:
   pull-requests: write
