@@ -22,9 +22,31 @@ declare module "npm:imapflow" {
     flags?: Set<string>;
   }
 
+  export interface ListResponse {
+    path: string;
+    name?: string;
+    specialUse?: string;
+  }
+
+  export interface CopyResponseObject {
+    path: string;
+    destination: string;
+    uidMap?: Map<number, number>;
+  }
+
   export class ImapFlow {
     constructor(options: ImapFlowOptions);
     connect(): Promise<void>;
+    list(): Promise<ListResponse[]>;
+    messageMove(
+      range: number[] | string,
+      destination: string,
+      options?: { uid?: boolean }
+    ): Promise<CopyResponseObject | false>;
+    messageDelete(
+      range: number[] | string,
+      options?: { uid?: boolean }
+    ): Promise<boolean>;
     getMailboxLock(path: string): Promise<MailboxLock>;
     search(
       query: Record<string, unknown>,

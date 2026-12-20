@@ -83,6 +83,7 @@ describe("GmailSmtpNode", () => {
       options: [
         { label: "Enviar email", value: "send" },
         { label: "Ler emails", value: "read" },
+        { label: "Deletar email", value: "delete" },
       ],
     });
 
@@ -106,6 +107,16 @@ describe("GmailSmtpNode", () => {
     }
     expect(byName("mailbox")).toMatchObject({ default: "INBOX" });
     expect(byName("limit")).toMatchObject({ type: "number", default: 10 });
+    const del = { keyCheck: "action", valueExpected: "delete" };
+    for (const n of ["deleteMailbox", "uid"]) {
+      expect((byName(n) as any).conditionShow).toEqual([del]);
+    }
+    expect(byName("deleteMailbox")).toMatchObject({
+      type: "text",
+      required: false,
+      default: "INBOX",
+    });
+    expect(byName("uid")).toMatchObject({ type: "text", required: true });
     for (const p of config.properties) {
       expect((p as any).info).toBeTruthy();
     }
@@ -383,6 +394,188 @@ describe("GmailSmtpNode", () => {
         settings: readSettings,
       } as any);
 
+      expect(result).toEqual({
+        ok: false,
+        error: "Invalid credentials (Failure)",
+      });
+      expect(release).not.toHaveBeenCalled();
+      expect(client.logout).toHaveBeenCalled();
+    });
+  });
+
+  describe("action: delete", () => {
+    const deleteSettings = {
+      action: "delete",
+      user: "me@gmail.com",
+      appPassword: "abcd efgh ijkl mnop",
+      uid: "12",
+    };
+
+    const TRASH = "[Gmail]/Lixeira";
+
+    function mockImap(opts: {
+      folders?: Array<{ path: string; specialUse?: string }>;
+      moved?: number[] | false;
+      deleteResult?: boolean;
+      connectError?: Error;
+    } = {}) {
+      const release = jest.fn();
+      const client = {
+        connect: jest.fn(async () => {
+          if (opts.connectError) throw opts.connectError;
+        }),
+        getMailboxLock: jest.fn(async () => ({ release })),
+        list: jest.fn(async () =>
+          opts.folders ?? [
+            { path: "INBOX", specialUse: "\\Inbox" },
+            { path: TRASH, specialUse: "\\Trash" },
+          ]
+        ),
+        messageMove: jest.fn(async (uids: number[]) => {
+          const moved = opts.moved === undefined ? uids : opts.moved;
+          if (moved === false) return false;
+          return {
+            path: "INBOX",
+            destination: TRASH,
+            uidMap: new Map(moved.map((u) => [u, u + 1000])),
+          };
+        }),
+        messageDelete: jest.fn(async () => opts.deleteResult ?? true),
+        logout: jest.fn(async () => {}),
+      };
+      ImapFlow.mockImplementation(() => client);
+      return { client, release };
+    }
+
+    it("moves the email to the \\Trash folder (localized name)", async () => {
+      const { client, release } = mockImap();
+      const result = await new GmailSmtpNode({}).execute({
+        settings: deleteSettings,
+      } as any);
+
+      expect(ImapFlow).toHaveBeenCalledWith({
+        host: "imap.gmail.com",
+        port: 993,
+        secure: true,
+        auth: { user: "me@gmail.com", pass: "abcdefghijklmnop" },
+        logger: false,
+      });
+      expect(client.getMailboxLock).toHaveBeenCalledWith("INBOX");
+      expect(client.messageMove).toHaveBeenCalledWith([12], TRASH, {
+        uid: true,
+      });
+      expect(client.messageDelete).not.toHaveBeenCalled();
+      expect(release).toHaveBeenCalled();
+      expect(client.logout).toHaveBeenCalled();
+      expect(nodemailer.createTransport).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        ok: true,
+        data: { mailbox: "INBOX", trash: TRASH, deleted: [12] },
+      });
+    });
+
+    it("parses comma-separated UIDs and {{ }} expressions", async () => {
+      const { client } = mockImap();
+      const result = await new GmailSmtpNode({ vars: { first: 12 } }).execute({
+        settings: {
+          ...deleteSettings,
+          deleteMailbox: "[Gmail]/All Mail",
+          uid: "{{ this.state.vars.first }}, 15",
+        },
+      } as any);
+
+      expect(client.getMailboxLock).toHaveBeenCalledWith("[Gmail]/All Mail");
+      expect(client.messageMove).toHaveBeenCalledWith([12, 15], TRASH, {
+        uid: true,
+      });
+      expect(result.data.deleted).toEqual([12, 15]);
+    });
+
+    it("accepts a numeric uid", async () => {
+      const { client } = mockImap();
+      await new GmailSmtpNode({}).execute({
+        settings: { ...deleteSettings, uid: 7 },
+      } as any);
+      expect(client.messageMove.mock.calls[0]![0]).toEqual([7]);
+    });
+
+    it("deletes permanently when the mailbox is the Trash itself", async () => {
+      const { client } = mockImap();
+      const result = await new GmailSmtpNode({}).execute({
+        settings: { ...deleteSettings, deleteMailbox: TRASH },
+      } as any);
+
+      expect(client.messageDelete).toHaveBeenCalledWith([12], { uid: true });
+      expect(client.messageMove).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        ok: true,
+        data: { mailbox: TRASH, trash: TRASH, deleted: [12] },
+      });
+    });
+
+    it.each([
+      [undefined, "email UID to delete"],
+      ["", "email UID to delete"],
+      ["abc", "Invalid 'uid'"],
+      ["0", "Invalid 'uid'"],
+      ["12,", "Invalid 'uid'"],
+      ["1.5", "Invalid 'uid'"],
+    ])("throws before connecting when uid is %p", async (uid, message) => {
+      mockImap();
+      await expect(
+        new GmailSmtpNode({}).execute({
+          settings: { ...deleteSettings, uid },
+        } as any)
+      ).rejects.toThrow(message);
+      expect(ImapFlow).not.toHaveBeenCalled();
+    });
+
+    it("returns ok: false when there is no Trash folder", async () => {
+      const { client, release } = mockImap({ folders: [{ path: "INBOX" }] });
+      const result = await new GmailSmtpNode({}).execute({
+        settings: deleteSettings,
+      } as any);
+      expect(result).toEqual({
+        ok: false,
+        error: "Could not find the Gmail Trash folder",
+      });
+      expect(client.messageMove).not.toHaveBeenCalled();
+      expect(release).toHaveBeenCalled();
+      expect(client.logout).toHaveBeenCalled();
+    });
+
+    it.each([[false], [[]]])(
+      "returns ok: false when no email matches (move result %p)",
+      async (moved) => {
+        mockImap({ moved: moved as any });
+        const result = await new GmailSmtpNode({}).execute({
+          settings: deleteSettings,
+        } as any);
+        expect(result).toEqual({
+          ok: false,
+          error: "No email found with uid 12 in INBOX",
+        });
+      }
+    );
+
+    it("returns ok: false when deleting from Trash matches nothing", async () => {
+      mockImap({ deleteResult: false });
+      const result = await new GmailSmtpNode({}).execute({
+        settings: { ...deleteSettings, deleteMailbox: TRASH },
+      } as any);
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain("No email found");
+    });
+
+    it("returns ok: false on IMAP errors using responseText and logs out", async () => {
+      const { client, release } = mockImap({
+        connectError: Object.assign(new Error("Command failed"), {
+          responseText: "Invalid credentials (Failure)",
+        }),
+      });
+      const result = await new GmailSmtpNode({}).execute({
+        settings: deleteSettings,
+      } as any);
       expect(result).toEqual({
         ok: false,
         error: "Invalid credentials (Failure)",

@@ -1,8 +1,8 @@
 # Gmail SMTP Plugin
 
 Sends email from your Gmail (or Google Workspace) account through Gmail's SMTP
-server (`smtp.gmail.com:465`), or reads emails from a mailbox through Gmail's
-IMAP server (`imap.gmail.com:993`). Both are authenticated with a
+server (`smtp.gmail.com:465`), or reads and deletes emails in a mailbox through
+Gmail's IMAP server (`imap.gmail.com:993`). All actions are authenticated with a
 **Google App Password**.
 
 ## What it is
@@ -16,6 +16,9 @@ from your real Gmail account.
 With the **Ação** setting set to **Ler emails**, the node instead reads the
 most recent emails of a mailbox (optionally only since a date) and returns them
 as its output, so later nodes can process them.
+
+With **Ação** set to **Deletar email**, the node moves the emails with the given
+UIDs (the `uid` returned by **Ler emails**) to the Gmail Trash.
 
 > **Server-side only.** SMTP and IMAP need raw TCP sockets, which browsers don't
 > provide. The node appears in the builder and can be configured there, but it
@@ -32,8 +35,8 @@ GmailSmtpNode
 ```
 
 - npm package: `gmail-smtp-plugin-flow-requests`
-- CDN (browser): https://unpkg.com/gmail-smtp-plugin-flow-requests@1.1.0/dist/bundle.js
-- CDN (server): https://unpkg.com/gmail-smtp-plugin-flow-requests@1.1.0/dist/deno-bundle.js
+- CDN (browser): https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/dist/bundle.js
+- CDN (server): https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/dist/deno-bundle.js
 
 ## Getting an App Password
 
@@ -57,7 +60,7 @@ accounts, so reading needs no extra setup.
 
 | Setting | Type | Required | Description |
 |---|---|---|---|
-| `action` | select | yes | `send` (Enviar email, default) or `read` (Ler emails). Controls which fields below are shown. |
+| `action` | select | yes | `send` (Enviar email, default), `read` (Ler emails) or `delete` (Deletar email). Controls which fields below are shown. |
 | `user` | text | yes | Gmail address used to log in (both actions). It is also the sender address. |
 | `appPassword` | text | yes | Google App Password. Use `{{ state.envData.GMAIL_APP_PASSWORD }}`. |
 | `fromName` | text | no | Display name shown to recipients, e.g. `Flow Requests Bot`. |
@@ -78,6 +81,18 @@ show when `action` = `read`:
 | `mailbox` | text | no | Mailbox to read. Default `INBOX`. Gmail labels work too, e.g. `[Gmail]/All Mail`. |
 | `since` | text | no | Only emails received on or after this date, e.g. `2026-12-01`. Empty means all emails. |
 | `limit` | number | no | Maximum number of emails to return (the most recent ones). Default `10`. |
+
+These only show when `action` = `delete`:
+
+| Setting | Type | Required | Description |
+|---|---|---|---|
+| `deleteMailbox` | text | no | Mailbox the email is in. Default `INBOX`. UIDs only make sense inside their mailbox, so use the same one you read from. |
+| `uid` | text | yes | UID of the email to delete (`data.emails[].uid` from **Ler emails**). Separate several UIDs with commas, e.g. `12, 15`. |
+
+Deleted emails go to the Gmail Trash (found by its `\Trash` flag, so localized
+names like `[Gmail]/Lixeira` work), where Gmail removes them for good after 30
+days. A plain IMAP delete on Gmail would only archive the email. If
+`deleteMailbox` is the Trash itself, the email is deleted permanently.
 
 All fields support `{{ }}` expressions.
 
@@ -138,8 +153,23 @@ Failure (IMAP error, e.g. wrong password):
 { "ok": false, "error": "Invalid credentials (Failure)" }
 ```
 
-Missing required settings, an invalid `since` date or an invalid `limit`
-throw before any connection is made.
+### Deletar email (`action` = `delete`)
+
+Success (`deleted` lists the UIDs that were moved to Trash):
+```json
+{
+  "ok": true,
+  "data": { "mailbox": "INBOX", "trash": "[Gmail]/Trash", "deleted": [4821] }
+}
+```
+
+Failure (no email with that UID in the mailbox, no Trash folder, or IMAP error):
+```json
+{ "ok": false, "error": "No email found with uid 4821 in INBOX" }
+```
+
+Missing required settings, an invalid `since` date, an invalid `limit` or an
+invalid `uid` throw before any connection is made.
 
 ## Example
 
@@ -178,6 +208,22 @@ Reading the 10 most recent emails since a date:
 
 Later nodes can use `{{ steps.readGmail.output.data.emails }}`.
 
+Deleting the newest email read above:
+
+```json
+{
+  "type": "GmailSmtpNode",
+  "name": "deleteGmail",
+  "setting": {
+    "action": "delete",
+    "user": "me@gmail.com",
+    "appPassword": "{{ state.envData.GMAIL_APP_PASSWORD }}",
+    "deleteMailbox": "INBOX",
+    "uid": "{{ steps.readGmail.output.data.emails[0].uid }}"
+  }
+}
+```
+
 ## Development
 
 - `npm install`: install dependencies (also runs the build)
@@ -192,5 +238,6 @@ Later nodes can use `{{ steps.readGmail.output.data.emails }}`.
 - Gmail sending limits apply (about 500 recipients/day for personal accounts,
   2,000 for Workspace).
 - Keep the App Password in an environment variable, never in the node settings.
+- Reading never changes emails; only the delete action does.
 
 See `skill.md` for the machine-readable description used by AI agents.
