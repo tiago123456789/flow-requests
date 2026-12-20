@@ -1,24 +1,27 @@
 {
   "name": "ai-agent-plugin-flow-request",
-  "version": "1.2.1",
-  "description": "AI Agent plugin using OpenRouter API Flow requests",
+  "version": "2.0.0",
+  "description": "AI Agent plugin for Flow Requests using LangChain + OpenRouter, with MCP tools, Postgres conversation history and pgvector RAG",
   "main": "dist/deno-bundle.js",
   "browser": "dist/bundle.js",
   "types": "dist/index.d.ts",
   "type": "module",
   "scripts": {
-    "build": "webpack && deno bundle ./src/index.ts -o ./dist/deno-bundle.js",
+    "build": "webpack && deno bundle --external=npm:postgres -o ./dist/deno-bundle.js ./src/index.ts",
     "prepublish": "pnpm run build",
     "preinstall": "pnpm run build",
     "start": "tsx src/index.ts",
-    "test": "jest ./tests/*.spec.ts"
+    "test": "jest ./tests/*.spec.ts",
+    "update-models": "node scripts/update-openrouter-models.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "@upstash/redis": "^1.37.0",
+    "@langchain/core": "^1.5.6",
+    "@langchain/mcp-adapters": "^2.0.3",
+    "@langchain/openai": "^1.9.0",
     "core-package-mini-n8n": "^1.1.5",
-    "ts-loader": "^9.5.4",
-    "xior": "^0.8.3"
+    "langchain": "^1.6.13",
+    "postgres": "^4.3.0",
+    "ts-loader": "^9.5.4"
   },
   "devDependencies": {
     "@jest/globals": "^30.2.0",
