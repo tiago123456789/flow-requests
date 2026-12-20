@@ -6,7 +6,10 @@
       {
         "id": "1",
         "type": "start",
-        "position": { "x": 250, "y": 100 },
+        "position": {
+          "x": 250,
+          "y": 100
+        },
         "data": {
           "label": "Start",
           "name": "trigger_start_1",
@@ -15,47 +18,1147 @@
         "width": 115,
         "height": 90,
         "selected": false,
-        "positionAbsolute": { "x": 250, "y": 100 },
+        "positionAbsolute": {
+          "x": 250,
+          "y": 100
+        },
         "dragging": false
       },
       {
         "id": "2",
         "type": "AiAgentNode",
-        "position": { "x": 250, "y": 250 },
+        "position": {
+          "x": 250,
+          "y": 250
+        },
         "data": {
           "label": "AiAgentNode",
           "name": "askMcpAgent",
           "type": "AiAgentNode",
           "isCustomNode": true,
-          "description": "AI Agent plugin using OpenRouter with optional remote MCP tools",
+          "description": "AI Agent (LangChain + OpenRouter) with MCP tools, Postgres conversation history and pgvector RAG",
           "color": "text-purple-500",
           "bgColor": "bg-purple-50",
           "borderColor": "border-purple-200",
+          "action": "aiAgent",
           "token": "{{ this.state.envData.OPENROUTER_API_KEY }}",
           "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
           "systemPrompt": "You are a helpful assistant. Use the available tools when needed.",
           "userPrompt": "Find the flow with ID 42 and summarize its status.",
           "mcpServersJson": "{\"mcpServers\":{\"flowRequests\":{\"url\":\"https://your-flow-server.example.com/mcp\",\"headers\":{\"api-key\":\"{{ this.state.envData.MCP_API_KEY }}\"}}}}",
+          "databaseUrl": null,
           "sessionId": null,
-          "redisUrl": null,
-          "redisToken": null,
-          "headers": [{}],
-          "body": [{}],
+          "reuseHistory": "false",
+          "enableRag": "false",
+          "ragTopK": 3,
+          "embeddingModel": "openai/text-embedding-3-small",
+          "embeddingDimensions": 1536,
+          "ingestText": null,
+          "ingestMetadata": null,
+          "headers": [
+            {}
+          ],
+          "body": [
+            {}
+          ],
           "properties": [
-            { "label": "OpenRouter API Token", "name": "token", "type": "text", "required": true, "default": null },
-            { "label": "LLM Model", "name": "model", "type": "text", "required": true, "default": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" },
-            { "label": "System Prompt", "name": "systemPrompt", "type": "textarea", "required": true, "default": null },
-            { "label": "User Prompt", "name": "userPrompt", "type": "textarea", "required": true, "default": null },
-            { "label": "MCP Servers (JSON)", "name": "mcpServersJson", "type": "textarea", "required": false, "default": null },
-            { "label": "Session id (optional; enables Redis conversation history)", "name": "sessionId", "type": "text", "required": false, "default": null },
-            { "label": "Redis URL (optional; omit for stateless runs)", "name": "redisUrl", "type": "text", "required": false, "default": null },
-            { "label": "Redis token (required when Redis URL is provided)", "name": "redisToken", "type": "text", "required": false, "default": null }
+            {
+              "label": "Action",
+              "name": "action",
+              "type": "select",
+              "required": true,
+              "default": "aiAgent",
+              "info": "AI Agent answers a prompt. Ingest data into RAG embeds a text and saves it in the documents table.",
+              "options": [
+                {
+                  "label": "AI Agent",
+                  "value": "aiAgent"
+                },
+                {
+                  "label": "Ingest data into RAG",
+                  "value": "ingestRag"
+                }
+              ]
+            },
+            {
+              "label": "OpenRouter API Token",
+              "name": "token",
+              "type": "text",
+              "required": true,
+              "default": null,
+              "info": "Your OpenRouter API token, used for the language model and for embeddings."
+            },
+            {
+              "label": "LLM Model",
+              "name": "model",
+              "type": "select",
+              "required": true,
+              "default": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+              "info": "OpenRouter model that will generate the response. Only models with tool-calling support are listed.",
+              "options": [
+                {
+                  "label": "Anthropic: Claude Fable 5",
+                  "value": "anthropic/claude-fable-5"
+                },
+                {
+                  "label": "Anthropic: Claude Fable 5.1",
+                  "value": "anthropic/claude-fable-5.1"
+                },
+                {
+                  "label": "Anthropic: Claude Fable 5.2",
+                  "value": "anthropic/claude-fable-5.2"
+                },
+                {
+                  "label": "Anthropic: Claude Haiku 4.5",
+                  "value": "anthropic/claude-haiku-4.5"
+                },
+                {
+                  "label": "Anthropic: Claude Haiku 5.5",
+                  "value": "anthropic/claude-haiku-5.5"
+                },
+                {
+                  "label": "Anthropic: Claude Mythos 5",
+                  "value": "anthropic/claude-mythos-5"
+                },
+                {
+                  "label": "Anthropic: Claude Mythos 5.1",
+                  "value": "anthropic/claude-mythos-5.1"
+                },
+                {
+                  "label": "Anthropic: Claude Mythos 5.2",
+                  "value": "anthropic/claude-mythos-5.2"
+                },
+                {
+                  "label": "Anthropic: Claude Opus 4.1",
+                  "value": "anthropic/claude-opus-4.1"
+                },
+                {
+                  "label": "Anthropic: Claude Opus 4.5",
+                  "value": "anthropic/claude-opus-4.5"
+                },
+                {
+                  "label": "Anthropic: Claude Opus 4.6",
+                  "value": "anthropic/claude-opus-4.6"
+                },
+                {
+                  "label": "Anthropic: Claude Opus 4.7",
+                  "value": "anthropic/claude-opus-4.7"
+                },
+                {
+                  "label": "Anthropic: Claude Opus 4.8",
+                  "value": "anthropic/claude-opus-4.8"
+                },
+                {
+                  "label": "Anthropic: Claude Opus 5",
+                  "value": "anthropic/claude-opus-5"
+                },
+                {
+                  "label": "Anthropic: Claude Opus 5.5",
+                  "value": "anthropic/claude-opus-5.5"
+                },
+                {
+                  "label": "Anthropic: Claude Sonnet 4.5",
+                  "value": "anthropic/claude-sonnet-4.5"
+                },
+                {
+                  "label": "Anthropic: Claude Sonnet 4.6",
+                  "value": "anthropic/claude-sonnet-4.6"
+                },
+                {
+                  "label": "Anthropic: Claude Sonnet 5",
+                  "value": "anthropic/claude-sonnet-5"
+                },
+                {
+                  "label": "Anthropic: Claude Sonnet 5.5",
+                  "value": "anthropic/claude-sonnet-5.5"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V3",
+                  "value": "deepseek/deepseek-chat"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V3 0324",
+                  "value": "deepseek/deepseek-chat-v3-0324"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V3.1",
+                  "value": "deepseek/deepseek-chat-v3.1"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V3.1 Terminus",
+                  "value": "deepseek/deepseek-v3.1-terminus"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V3.2",
+                  "value": "deepseek/deepseek-v3.2"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V3.2 Exp",
+                  "value": "deepseek/deepseek-v3.2-exp"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4 Flash 0423",
+                  "value": "deepseek/deepseek-v4-flash"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4 Flash 0731",
+                  "value": "deepseek/deepseek-v4-flash-0731"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4 Flash Vision Exp",
+                  "value": "deepseek/deepseek-v4-flash-vision-exp"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4 Pro 0423",
+                  "value": "deepseek/deepseek-v4-pro"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4 Pro 0813",
+                  "value": "deepseek/deepseek-v4-pro-0813"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4.1 Flash",
+                  "value": "deepseek/deepseek-v4.1-flash"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4.1 Flash 1017",
+                  "value": "deepseek/deepseek-v4.1-flash-1017"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4.1 Flash 1017 (TEE)",
+                  "value": "deepseek/deepseek-v4.1-flash-1017:tee"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4.1 Flash 1214",
+                  "value": "deepseek/deepseek-v4.1-flash-1214"
+                },
+                {
+                  "label": "DeepSeek: DeepSeek V4.1 Flash 1214 (TEE)",
+                  "value": "deepseek/deepseek-v4.1-flash-1214:tee"
+                },
+                {
+                  "label": "DeepSeek: R1 0528",
+                  "value": "deepseek/deepseek-r1-0528"
+                },
+                {
+                  "label": "Google: Gemini 2.5 Flash Lite",
+                  "value": "google/gemini-2.5-flash-lite"
+                },
+                {
+                  "label": "Google: Gemini 2.5 Pro Preview 06-05",
+                  "value": "google/gemini-2.5-pro-preview"
+                },
+                {
+                  "label": "Google: Gemini 3 Flash Preview",
+                  "value": "google/gemini-3-flash-preview"
+                },
+                {
+                  "label": "Google: Gemini 3.1 Flash Lite",
+                  "value": "google/gemini-3.1-flash-lite"
+                },
+                {
+                  "label": "Google: Gemini 3.1 Flash Lite Preview",
+                  "value": "google/gemini-3.1-flash-lite-preview"
+                },
+                {
+                  "label": "Google: Gemini 3.1 Pro Preview",
+                  "value": "google/gemini-3.1-pro-preview"
+                },
+                {
+                  "label": "Google: Gemini 3.1 Pro Preview Custom Tools",
+                  "value": "google/gemini-3.1-pro-preview-customtools"
+                },
+                {
+                  "label": "Google: Gemini 3.5 Flash",
+                  "value": "google/gemini-3.5-flash"
+                },
+                {
+                  "label": "Google: Gemini 3.5 Flash Lite",
+                  "value": "google/gemini-3.5-flash-lite"
+                },
+                {
+                  "label": "Google: Gemini 3.6 Flash",
+                  "value": "google/gemini-3.6-flash"
+                },
+                {
+                  "label": "Google: Gemini 3.7 Flash",
+                  "value": "google/gemini-3.7-flash"
+                },
+                {
+                  "label": "Google: Gemini 3.8 Flash",
+                  "value": "google/gemini-3.8-flash"
+                },
+                {
+                  "label": "Google: Gemini 4 Argon",
+                  "value": "google/gemini-4-argon"
+                },
+                {
+                  "label": "Google: Gemini 4 Carbon",
+                  "value": "google/gemini-4-carbon"
+                },
+                {
+                  "label": "Google: Gemini 4 Hydrogen",
+                  "value": "google/gemini-4-hydrogen"
+                },
+                {
+                  "label": "Google: Gemini 4 Neon",
+                  "value": "google/gemini-4-neon"
+                },
+                {
+                  "label": "Google: Gemini Helium",
+                  "value": "google/gemini-helium"
+                },
+                {
+                  "label": "Google: Gemma 3 12B",
+                  "value": "google/gemma-3-12b-it"
+                },
+                {
+                  "label": "Google: Gemma 3 27B",
+                  "value": "google/gemma-3-27b-it"
+                },
+                {
+                  "label": "Google: Gemma 4 26B A4B ",
+                  "value": "google/gemma-4-26b-a4b-it"
+                },
+                {
+                  "label": "Google: Gemma 4 26B A4B  (free)",
+                  "value": "google/gemma-4-26b-a4b-it:free"
+                },
+                {
+                  "label": "Google: Gemma 4 26B A4B  (TEE)",
+                  "value": "google/gemma-4-26b-a4b-it:tee"
+                },
+                {
+                  "label": "Google: Gemma 4 31B",
+                  "value": "google/gemma-4-31b-it"
+                },
+                {
+                  "label": "Google: Gemma 4 31B (free)",
+                  "value": "google/gemma-4-31b-it:free"
+                },
+                {
+                  "label": "Google: Gemma 4 31B (TEE)",
+                  "value": "google/gemma-4-31b-it:tee"
+                },
+                {
+                  "label": "Google: Nano Banana 2.1",
+                  "value": "google/gemini-nano-banana-2.1"
+                },
+                {
+                  "label": "Google: Nano Banana 3",
+                  "value": "google/gemini-nano-banana-3"
+                },
+                {
+                  "label": "Google: Nano Banana Pro (Gemini 3 Pro Image)",
+                  "value": "google/gemini-3-pro-image"
+                },
+                {
+                  "label": "Meta: Llama 3.1 70B Instruct",
+                  "value": "meta-llama/llama-3.1-70b-instruct"
+                },
+                {
+                  "label": "Meta: Llama 3.1 8B Instruct",
+                  "value": "meta-llama/llama-3.1-8b-instruct"
+                },
+                {
+                  "label": "Meta: Llama 3.3 70B Instruct",
+                  "value": "meta-llama/llama-3.3-70b-instruct"
+                },
+                {
+                  "label": "Meta: Llama 4 Maverick",
+                  "value": "meta-llama/llama-4-maverick"
+                },
+                {
+                  "label": "Meta: Llama 4 Scout",
+                  "value": "meta-llama/llama-4-scout"
+                },
+                {
+                  "label": "Mistral: Codestral 2508",
+                  "value": "mistralai/codestral-2508"
+                },
+                {
+                  "label": "Mistral: Ministral 3 14B 2512",
+                  "value": "mistralai/ministral-14b-2512"
+                },
+                {
+                  "label": "Mistral: Ministral 3 3B 2512",
+                  "value": "mistralai/ministral-3b-2512"
+                },
+                {
+                  "label": "Mistral: Ministral 3 8B 2512",
+                  "value": "mistralai/ministral-8b-2512"
+                },
+                {
+                  "label": "Mistral: Mistral 5 Flash",
+                  "value": "mistralai/mistral-5-flash"
+                },
+                {
+                  "label": "Mistral: Mistral 5 Nano",
+                  "value": "mistralai/mistral-5-nano"
+                },
+                {
+                  "label": "Mistral: Mistral Large 3 2512",
+                  "value": "mistralai/mistral-large-2512"
+                },
+                {
+                  "label": "Mistral: Mistral Large 4",
+                  "value": "mistralai/mistral-large-4-0"
+                },
+                {
+                  "label": "Mistral: Mistral Medium 3.5",
+                  "value": "mistralai/mistral-medium-3-5"
+                },
+                {
+                  "label": "Mistral: Mistral Nemo",
+                  "value": "mistralai/mistral-nemo"
+                },
+                {
+                  "label": "Mistral: Mistral Small 3.1 24B",
+                  "value": "mistralai/mistral-small-3.1-24b-instruct"
+                },
+                {
+                  "label": "Mistral: Mistral Small 3.2 24B",
+                  "value": "mistralai/mistral-small-3.2-24b-instruct"
+                },
+                {
+                  "label": "Mistral: Mistral Small 4",
+                  "value": "mistralai/mistral-small-2603"
+                },
+                {
+                  "label": "Mistral: Voxtral Small 24B 2507",
+                  "value": "mistralai/voxtral-small-24b-2507"
+                },
+                {
+                  "label": "MoonshotAI: Kimi K2.5",
+                  "value": "moonshotai/kimi-k2.5"
+                },
+                {
+                  "label": "MoonshotAI: Kimi K2.6",
+                  "value": "moonshotai/kimi-k2.6"
+                },
+                {
+                  "label": "MoonshotAI: Kimi K2.7 Code",
+                  "value": "moonshotai/kimi-k2.7-code"
+                },
+                {
+                  "label": "MoonshotAI: Kimi K3",
+                  "value": "moonshotai/kimi-k3"
+                },
+                {
+                  "label": "MoonshotAI: Kimi K3 (TEE)",
+                  "value": "moonshotai/kimi-k3:tee"
+                },
+                {
+                  "label": "MoonshotAI: Kimi K3.1 Pro",
+                  "value": "moonshotai/kimi-k3.1-pro"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3 Nano 30B A3B",
+                  "value": "nvidia/nemotron-3-nano-30b-a3b"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3 Nano Omni (free)",
+                  "value": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3 Super",
+                  "value": "nvidia/nemotron-3-super-120b-a12b"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3 Ultra",
+                  "value": "nvidia/nemotron-3-ultra-550b-a55b"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3 Ultra (free)",
+                  "value": "nvidia/nemotron-3-ultra-550b-a55b:free"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3.5 Lightning",
+                  "value": "nvidia/nemotron-3.5-lightning"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3.5 Lightning (free)",
+                  "value": "nvidia/nemotron-3.5-lightning:free"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3.5 Super VL",
+                  "value": "nvidia/nemotron-3.5-super-vl"
+                },
+                {
+                  "label": "NVIDIA: Nemotron 3.5 Super VL (free)",
+                  "value": "nvidia/nemotron-3.5-super-vl:free"
+                },
+                {
+                  "label": "OpenAI: GPT Audio",
+                  "value": "openai/gpt-audio"
+                },
+                {
+                  "label": "OpenAI: GPT Audio Mini",
+                  "value": "openai/gpt-audio-mini"
+                },
+                {
+                  "label": "OpenAI: GPT Chat Latest",
+                  "value": "openai/gpt-chat-latest"
+                },
+                {
+                  "label": "OpenAI: GPT-4.1",
+                  "value": "openai/gpt-4.1"
+                },
+                {
+                  "label": "OpenAI: GPT-4.1 Mini",
+                  "value": "openai/gpt-4.1-mini"
+                },
+                {
+                  "label": "OpenAI: GPT-4.1 Nano",
+                  "value": "openai/gpt-4.1-nano"
+                },
+                {
+                  "label": "OpenAI: GPT-4o",
+                  "value": "openai/gpt-4o"
+                },
+                {
+                  "label": "OpenAI: GPT-4o (2024-05-13)",
+                  "value": "openai/gpt-4o-2024-05-13"
+                },
+                {
+                  "label": "OpenAI: GPT-4o (2024-08-06)",
+                  "value": "openai/gpt-4o-2024-08-06"
+                },
+                {
+                  "label": "OpenAI: GPT-4o (2024-11-20)",
+                  "value": "openai/gpt-4o-2024-11-20"
+                },
+                {
+                  "label": "OpenAI: GPT-4o-mini",
+                  "value": "openai/gpt-4o-mini"
+                },
+                {
+                  "label": "OpenAI: GPT-4o-mini (2024-07-18)",
+                  "value": "openai/gpt-4o-mini-2024-07-18"
+                },
+                {
+                  "label": "OpenAI: GPT-5",
+                  "value": "openai/gpt-5"
+                },
+                {
+                  "label": "OpenAI: GPT-5 Mini",
+                  "value": "openai/gpt-5-mini"
+                },
+                {
+                  "label": "OpenAI: GPT-5 Nano",
+                  "value": "openai/gpt-5-nano"
+                },
+                {
+                  "label": "OpenAI: GPT-5.1",
+                  "value": "openai/gpt-5.1"
+                },
+                {
+                  "label": "OpenAI: GPT-5.1-Codex",
+                  "value": "openai/gpt-5.1-codex"
+                },
+                {
+                  "label": "OpenAI: GPT-5.1-Codex-Max",
+                  "value": "openai/gpt-5.1-codex-max"
+                },
+                {
+                  "label": "OpenAI: GPT-5.1-Codex-Mini",
+                  "value": "openai/gpt-5.1-codex-mini"
+                },
+                {
+                  "label": "OpenAI: GPT-5.2",
+                  "value": "openai/gpt-5.2"
+                },
+                {
+                  "label": "OpenAI: GPT-5.2 Chat",
+                  "value": "openai/gpt-5.2-chat"
+                },
+                {
+                  "label": "OpenAI: GPT-5.2 Pro",
+                  "value": "openai/gpt-5.2-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-5.2-Codex",
+                  "value": "openai/gpt-5.2-codex"
+                },
+                {
+                  "label": "OpenAI: GPT-5.3-Codex",
+                  "value": "openai/gpt-5.3-codex"
+                },
+                {
+                  "label": "OpenAI: GPT-5.4",
+                  "value": "openai/gpt-5.4"
+                },
+                {
+                  "label": "OpenAI: GPT-5.4 Mini",
+                  "value": "openai/gpt-5.4-mini"
+                },
+                {
+                  "label": "OpenAI: GPT-5.4 Nano",
+                  "value": "openai/gpt-5.4-nano"
+                },
+                {
+                  "label": "OpenAI: GPT-5.4 Pro",
+                  "value": "openai/gpt-5.4-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-5.5",
+                  "value": "openai/gpt-5.5"
+                },
+                {
+                  "label": "OpenAI: GPT-5.5 Pro",
+                  "value": "openai/gpt-5.5-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-5.6 Cyber",
+                  "value": "openai/gpt-5.6-cyber"
+                },
+                {
+                  "label": "OpenAI: GPT-5.6 Luna",
+                  "value": "openai/gpt-5.6-luna"
+                },
+                {
+                  "label": "OpenAI: GPT-5.6 Luna Pro",
+                  "value": "openai/gpt-5.6-luna-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-5.6 Sol",
+                  "value": "openai/gpt-5.6-sol"
+                },
+                {
+                  "label": "OpenAI: GPT-5.6 Sol Pro",
+                  "value": "openai/gpt-5.6-sol-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-5.6 Terra",
+                  "value": "openai/gpt-5.6-terra"
+                },
+                {
+                  "label": "OpenAI: GPT-5.6 Terra Pro",
+                  "value": "openai/gpt-5.6-terra-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-6 Astra",
+                  "value": "openai/gpt-6-astra"
+                },
+                {
+                  "label": "OpenAI: GPT-6 Astra Pro",
+                  "value": "openai/gpt-6-astra-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-6 Luna",
+                  "value": "openai/gpt-6-luna"
+                },
+                {
+                  "label": "OpenAI: GPT-6 Luna Pro",
+                  "value": "openai/gpt-6-luna-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-6 Sol",
+                  "value": "openai/gpt-6-sol"
+                },
+                {
+                  "label": "OpenAI: GPT-6 Sol Pro",
+                  "value": "openai/gpt-6-sol-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-6.1 Sol",
+                  "value": "openai/gpt-6.1-sol"
+                },
+                {
+                  "label": "OpenAI: GPT-6.1 Sol Pro",
+                  "value": "openai/gpt-6.1-sol-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-6.1 Terra",
+                  "value": "openai/gpt-6.1-terra"
+                },
+                {
+                  "label": "OpenAI: GPT-6.1 Terra Pro",
+                  "value": "openai/gpt-6.1-terra-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-6.2 Astra",
+                  "value": "openai/gpt-6.2-astra"
+                },
+                {
+                  "label": "OpenAI: GPT-6.2 Astra Pro",
+                  "value": "openai/gpt-6.2-astra-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-6.2 Sol",
+                  "value": "openai/gpt-6.2-sol"
+                },
+                {
+                  "label": "OpenAI: GPT-6.2 Sol Pro",
+                  "value": "openai/gpt-6.2-sol-pro"
+                },
+                {
+                  "label": "OpenAI: GPT-6.3 Astra",
+                  "value": "openai/gpt-6.3-astra"
+                },
+                {
+                  "label": "OpenAI: gpt-oss-120b",
+                  "value": "openai/gpt-oss-120b"
+                },
+                {
+                  "label": "OpenAI: gpt-oss-20b",
+                  "value": "openai/gpt-oss-20b"
+                },
+                {
+                  "label": "OpenAI: gpt-oss-safeguard-20b",
+                  "value": "openai/gpt-oss-safeguard-20b"
+                },
+                {
+                  "label": "Qwen: Qwen-Plus",
+                  "value": "qwen/qwen-plus"
+                },
+                {
+                  "label": "Qwen: Qwen3 14B",
+                  "value": "qwen/qwen3-14b"
+                },
+                {
+                  "label": "Qwen: Qwen3 235B A22B Instruct 2507",
+                  "value": "qwen/qwen3-235b-a22b-2507"
+                },
+                {
+                  "label": "Qwen: Qwen3 30B A3B",
+                  "value": "qwen/qwen3-30b-a3b"
+                },
+                {
+                  "label": "Qwen: Qwen3 30B A3B Instruct 2507",
+                  "value": "qwen/qwen3-30b-a3b-instruct-2507"
+                },
+                {
+                  "label": "Qwen: Qwen3 32B",
+                  "value": "qwen/qwen3-32b"
+                },
+                {
+                  "label": "Qwen: Qwen3 Coder 30B A3B Instruct",
+                  "value": "qwen/qwen3-coder-30b-a3b-instruct"
+                },
+                {
+                  "label": "Qwen: Qwen3 Coder 480B A35B",
+                  "value": "qwen/qwen3-coder"
+                },
+                {
+                  "label": "Qwen: Qwen3 Coder Flash",
+                  "value": "qwen/qwen3-coder-flash"
+                },
+                {
+                  "label": "Qwen: Qwen3 Coder Next",
+                  "value": "qwen/qwen3-coder-next"
+                },
+                {
+                  "label": "Qwen: Qwen3 Next 80B A3B Instruct",
+                  "value": "qwen/qwen3-next-80b-a3b-instruct"
+                },
+                {
+                  "label": "Qwen: Qwen3 VL 235B A22B Instruct",
+                  "value": "qwen/qwen3-vl-235b-a22b-instruct"
+                },
+                {
+                  "label": "Qwen: Qwen3 VL 30B A3B Instruct",
+                  "value": "qwen/qwen3-vl-30b-a3b-instruct"
+                },
+                {
+                  "label": "Qwen: Qwen3 VL 8B Instruct",
+                  "value": "qwen/qwen3-vl-8b-instruct"
+                },
+                {
+                  "label": "Qwen: Qwen3.5 397B A17B",
+                  "value": "qwen/qwen3.5-397b-a17b"
+                },
+                {
+                  "label": "Qwen: Qwen3.5 Plus 2026-02-15",
+                  "value": "qwen/qwen3.5-plus-02-15"
+                },
+                {
+                  "label": "Qwen: Qwen3.5 Plus 2026-04-20",
+                  "value": "qwen/qwen3.5-plus-20260420"
+                },
+                {
+                  "label": "Qwen: Qwen3.5-122B-A10B",
+                  "value": "qwen/qwen3.5-122b-a10b"
+                },
+                {
+                  "label": "Qwen: Qwen3.5-27B",
+                  "value": "qwen/qwen3.5-27b"
+                },
+                {
+                  "label": "Qwen: Qwen3.5-27B (TEE)",
+                  "value": "qwen/qwen3.5-27b:tee"
+                },
+                {
+                  "label": "Qwen: Qwen3.5-35B-A3B",
+                  "value": "qwen/qwen3.5-35b-a3b"
+                },
+                {
+                  "label": "Qwen: Qwen3.5-9B",
+                  "value": "qwen/qwen3.5-9b"
+                },
+                {
+                  "label": "Qwen: Qwen3.5-Flash",
+                  "value": "qwen/qwen3.5-flash-02-23"
+                },
+                {
+                  "label": "Qwen: Qwen3.6 27B",
+                  "value": "qwen/qwen3.6-27b"
+                },
+                {
+                  "label": "Qwen: Qwen3.6 27B (TEE)",
+                  "value": "qwen/qwen3.6-27b:tee"
+                },
+                {
+                  "label": "Qwen: Qwen3.6 35B A3B",
+                  "value": "qwen/qwen3.6-35b-a3b"
+                },
+                {
+                  "label": "Qwen: Qwen3.6 Flash",
+                  "value": "qwen/qwen3.6-flash"
+                },
+                {
+                  "label": "Qwen: Qwen3.6 Plus",
+                  "value": "qwen/qwen3.6-plus"
+                },
+                {
+                  "label": "Qwen: Qwen3.7 Flash",
+                  "value": "qwen/qwen3.7-flash"
+                },
+                {
+                  "label": "Qwen: Qwen3.7 Max",
+                  "value": "qwen/qwen3.7-max"
+                },
+                {
+                  "label": "Qwen: Qwen3.7 Plus",
+                  "value": "qwen/qwen3.7-plus"
+                },
+                {
+                  "label": "Qwen: Qwen3.8 2.4T A95B",
+                  "value": "qwen/qwen3.8-2.4t-a95b"
+                },
+                {
+                  "label": "Qwen: Qwen3.8 27B",
+                  "value": "qwen/qwen3.8-27b"
+                },
+                {
+                  "label": "Qwen: Qwen3.8 27B (TEE)",
+                  "value": "qwen/qwen3.8-27b:tee"
+                },
+                {
+                  "label": "Qwen: Qwen3.8 Flash",
+                  "value": "qwen/qwen3.8-flash"
+                },
+                {
+                  "label": "Qwen: Qwen3.8 Max (0902)",
+                  "value": "qwen/qwen3.8-max-0902"
+                },
+                {
+                  "label": "Qwen: Qwen3.8 Max Prime",
+                  "value": "qwen/qwen3.8-max-prime"
+                },
+                {
+                  "label": "Qwen: Qwen3.8 Omni Flash",
+                  "value": "qwen/qwen3.8-omni-flash"
+                },
+                {
+                  "label": "Qwen: Qwen4 35B A3B",
+                  "value": "qwen/qwen4-35b-a3b"
+                },
+                {
+                  "label": "Qwen: Qwen4 35B A3B (TEE)",
+                  "value": "qwen/qwen4-35b-a3b:tee"
+                },
+                {
+                  "label": "Qwen: Qwen4 Max",
+                  "value": "qwen/qwen4-max"
+                },
+                {
+                  "label": "Qwen2.5 72B Instruct",
+                  "value": "qwen/qwen-2.5-72b-instruct"
+                },
+                {
+                  "label": "SpaceXSI: Grok 4.20",
+                  "value": "x-ai/grok-4.20"
+                },
+                {
+                  "label": "SpaceXSI: Grok 4.3",
+                  "value": "x-ai/grok-4.3"
+                },
+                {
+                  "label": "SpaceXSI: Grok 4.5",
+                  "value": "x-ai/grok-4.5"
+                },
+                {
+                  "label": "SpaceXSI: Grok 4.6",
+                  "value": "x-ai/grok-4.6"
+                },
+                {
+                  "label": "SpaceXSI: Grok 4.7",
+                  "value": "x-ai/grok-4.7"
+                },
+                {
+                  "label": "Z.ai: GLM 4.5 Air",
+                  "value": "z-ai/glm-4.5-air"
+                },
+                {
+                  "label": "Z.ai: GLM 4.6",
+                  "value": "z-ai/glm-4.6"
+                },
+                {
+                  "label": "Z.ai: GLM 4.6V",
+                  "value": "z-ai/glm-4.6v"
+                },
+                {
+                  "label": "Z.ai: GLM 4.7",
+                  "value": "z-ai/glm-4.7"
+                },
+                {
+                  "label": "Z.ai: GLM 4.7 Flash",
+                  "value": "z-ai/glm-4.7-flash"
+                },
+                {
+                  "label": "Z.ai: GLM 5",
+                  "value": "z-ai/glm-5"
+                },
+                {
+                  "label": "Z.ai: GLM 5.1",
+                  "value": "z-ai/glm-5.1"
+                },
+                {
+                  "label": "Z.ai: GLM 5.1 (TEE)",
+                  "value": "z-ai/glm-5.1:tee"
+                },
+                {
+                  "label": "Z.ai: GLM 5.2",
+                  "value": "z-ai/glm-5.2"
+                },
+                {
+                  "label": "Z.ai: GLM 5.3",
+                  "value": "z-ai/glm-5.3"
+                },
+                {
+                  "label": "Z.ai: GLM 5.3 (free)",
+                  "value": "z-ai/glm-5.3:free"
+                },
+                {
+                  "label": "Z.ai: GLM 5.3 Flash",
+                  "value": "z-ai/glm-5.3-flash"
+                },
+                {
+                  "label": "Z.ai: GLM 5.3 Flash (TEE)",
+                  "value": "z-ai/glm-5.3-flash:tee"
+                },
+                {
+                  "label": "Z.ai: GLM 5.3 FlashX",
+                  "value": "z-ai/glm-5.3-flashx"
+                },
+                {
+                  "label": "Z.ai: GLM 5.3 FlashX Legal",
+                  "value": "z-ai/glm-5.3-flashx-legal"
+                },
+                {
+                  "label": "Z.ai: GLM 5.3 Prime",
+                  "value": "z-ai/glm-5.3-prime"
+                },
+                {
+                  "label": "Z.ai: GLM 5.4",
+                  "value": "z-ai/glm-5.4"
+                },
+                {
+                  "label": "Z.ai: GLM 5V Turbo",
+                  "value": "z-ai/glm-5v-turbo"
+                }
+              ],
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "aiAgent"
+                }
+              ]
+            },
+            {
+              "label": "System Prompt",
+              "name": "systemPrompt",
+              "type": "textarea",
+              "required": true,
+              "default": null,
+              "info": "Instructions that define the assistant's role, behavior, and response constraints.",
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "aiAgent"
+                }
+              ]
+            },
+            {
+              "label": "User Prompt",
+              "name": "userPrompt",
+              "type": "textarea",
+              "required": true,
+              "default": null,
+              "info": "User message or question to send to the assistant. Supports Flow Requests expressions.",
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "aiAgent"
+                }
+              ]
+            },
+            {
+              "label": "MCP Servers",
+              "name": "mcpServersJson",
+              "type": "json-editor",
+              "required": false,
+              "default": null,
+              "info": "Optional remote Streamable HTTP MCP servers, e.g. {\"mcpServers\": {\"name\": {\"url\": \"https://...\", \"headers\": {}}}}. Their tools are given to the agent.",
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "aiAgent"
+                }
+              ]
+            },
+            {
+              "label": "Database URL (Postgres/Supabase)",
+              "name": "databaseUrl",
+              "type": "text",
+              "required": false,
+              "default": null,
+              "info": "PostgreSQL connection URL. Needed to save or reuse conversation history, for RAG and for ingesting data. Leave blank for stateless agent runs."
+            },
+            {
+              "label": "Session id",
+              "name": "sessionId",
+              "type": "text",
+              "required": false,
+              "default": null,
+              "info": "Identifies the user's conversation. With a Database URL, messages are saved in the sessions_messages table.",
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "aiAgent"
+                }
+              ]
+            },
+            {
+              "label": "Reuse the history from user",
+              "name": "reuseHistory",
+              "type": "select",
+              "required": false,
+              "default": "false",
+              "info": "Load the last 20 messages of this session from sessions_messages so the agent remembers the previous conversation. Requires Session id and Database URL.",
+              "options": [
+                {
+                  "label": "Yes",
+                  "value": "true"
+                },
+                {
+                  "label": "No",
+                  "value": "false"
+                }
+              ],
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "aiAgent"
+                }
+              ]
+            },
+            {
+              "label": "Enable RAG",
+              "name": "enableRag",
+              "type": "select",
+              "required": false,
+              "default": "false",
+              "info": "Search the documents table (pgvector) for the documents closest to the user prompt and give them to the agent as context. Requires Database URL.",
+              "options": [
+                {
+                  "label": "Yes",
+                  "value": "true"
+                },
+                {
+                  "label": "No",
+                  "value": "false"
+                }
+              ],
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "aiAgent"
+                }
+              ]
+            },
+            {
+              "label": "Documents to retrieve",
+              "name": "ragTopK",
+              "type": "number",
+              "required": false,
+              "default": 3,
+              "info": "How many of the closest documents to give the agent. Default 3.",
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "aiAgent"
+                },
+                {
+                  "keyCheck": "enableRag",
+                  "valueExpected": "true"
+                }
+              ]
+            },
+            {
+              "label": "Embedding model",
+              "name": "embeddingModel",
+              "type": "text",
+              "required": false,
+              "default": "openai/text-embedding-3-small",
+              "info": "OpenRouter embedding model used for RAG search and ingestion. Use the same model for both."
+            },
+            {
+              "label": "Embedding dimensions",
+              "name": "embeddingDimensions",
+              "type": "number",
+              "required": false,
+              "default": 1536,
+              "info": "Vector size of the embedding model. Sets the documents.embedding column size when the table is created."
+            },
+            {
+              "label": "Text to ingest",
+              "name": "ingestText",
+              "type": "textarea",
+              "required": true,
+              "default": null,
+              "info": "Text to embed and save in the documents table. Supports Flow Requests expressions.",
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "ingestRag"
+                }
+              ]
+            },
+            {
+              "label": "Metadata (JSON, optional)",
+              "name": "ingestMetadata",
+              "type": "json-editor",
+              "required": false,
+              "default": null,
+              "info": "Optional JSON object saved with the document, e.g. {\"source\": \"faq\"}.",
+              "conditionShow": [
+                {
+                  "keyCheck": "action",
+                  "valueExpected": "ingestRag"
+                }
+              ]
+            }
           ]
         },
         "width": 265,
         "height": 90,
         "selected": false,
-        "positionAbsolute": { "x": 250, "y": 250 },
+        "positionAbsolute": {
+          "x": 250,
+          "y": 250
+        },
         "dragging": false
       }
     ],

@@ -5,33 +5,6 @@ export type McpServerConfig = {
 
 export type McpServersConfig = Record<string, McpServerConfig>;
 
-export type ListedMcpTool = {
-  name: string;
-  description?: string | undefined;
-  inputSchema?: Record<string, unknown> | undefined;
-};
-
-export type McpToolClient = {
-  callTool(input: {
-    name: string;
-    arguments: Record<string, unknown>;
-  }): Promise<unknown>;
-};
-
-export type OpenRouterFunctionTool = {
-  type: "function";
-  function: {
-    name: string;
-    description: string;
-    parameters: Record<string, unknown>;
-  };
-};
-
-export type RegisteredMcpTool = {
-  client: McpToolClient;
-  originalName: string;
-};
-
 export function parseMcpServersConfig(value: unknown): McpServersConfig {
   if (value === undefined || value === null || value === "") return {};
   if (typeof value !== "string") {
@@ -97,84 +70,30 @@ export function parseMcpServersConfig(value: unknown): McpServersConfig {
   return result;
 }
 
-export function registerMcpTools(
-  servers: Array<{
-    name: string;
-    client: McpToolClient;
-    tools: ListedMcpTool[];
-  }>
-): {
-  tools: OpenRouterFunctionTool[];
-  registry: Map<string, RegisteredMcpTool>;
-} {
-  const tools: OpenRouterFunctionTool[] = [];
-  const registry = new Map<string, RegisteredMcpTool>();
+export type McpAdapterServerConfig = {
+  transport: "http";
+  url: string;
+  headers?: Record<string, string>;
+};
 
-  for (const server of servers) {
-    for (const tool of server.tools) {
-      const baseName = `mcp_${server.name}_${tool.name}`.replace(
-        /[^a-zA-Z0-9_-]/g,
-        "_"
-      );
-      let functionName = baseName.slice(0, 64) || "mcp_tool";
-      let suffix = 2;
-      while (registry.has(functionName)) {
-        const suffixText = `_${suffix++}`;
-        functionName = `${baseName.slice(0, 64 - suffixText.length)}${suffixText}`;
-      }
-
-      const schema =
-        tool.inputSchema && isRecord(tool.inputSchema)
-          ? tool.inputSchema
-          : { type: "object", properties: {} };
-
-      tools.push({
-        type: "function",
-        function: {
-          name: functionName,
-          description: tool.description || `Runs MCP tool ${tool.name}`,
-          parameters: schema,
-        },
-      });
-      registry.set(functionName, {
-        client: server.client,
-        originalName: tool.name,
-      });
-    }
+/**
+ * Maps the node's MCP config to the shape expected by
+ * MCPAdapter from @langchain/mcp-adapters (Streamable HTTP).
+ */
+export function toAdapterConfig(
+  config: McpServersConfig
+): Record<string, McpAdapterServerConfig> {
+  const result: Record<string, McpAdapterServerConfig> = {};
+  for (const [name, server] of Object.entries(config)) {
+    result[name] = {
+      transport: "http",
+      url: server.url,
+      ...(server.headers ? { headers: server.headers } : {}),
+    };
   }
-
-  return { tools, registry };
-}
-
-export function formatMcpToolResult(result: unknown): string {
-  if (!isRecord(result)) return serialize(result);
-
-  const content = Array.isArray(result.content) ? result.content : [];
-  const textContent = content
-    .map((item) => {
-      if (isRecord(item) && item.type === "text" && typeof item.text === "string") {
-        return item.text;
-      }
-      return serialize(item);
-    })
-    .filter(Boolean);
-
-  if (textContent.length > 0) return textContent.join("\n");
-  if (result.structuredContent !== undefined) {
-    return serialize(result.structuredContent);
-  }
-  return serialize(result);
+  return result;
 }
 
 function isRecord(value: unknown): value is Record<string, any> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function serialize(value: unknown): string {
-  if (typeof value === "string") return value;
-  try {
-    return JSON.stringify(value) ?? String(value);
-  } catch {
-    return String(value);
-  }
 }
