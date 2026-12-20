@@ -217,6 +217,40 @@ const useRemoteFlows = (limit = 10) => {
     [fetchFlows, flows.length, page],
   );
 
+  const renameFlow = useCallback(
+    async (id: string, newName: string) => {
+      const { baseUrl, apiKey } = getRemoteConfig();
+      if (!baseUrl) throw new Error(REMOTE_NOT_CONFIGURED_ERROR);
+      const response = await fetch(
+        `${normalizeBaseUrl(baseUrl)}/flow-requests/${id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", "api-key": apiKey },
+          body: JSON.stringify({ name: newName }),
+        },
+      );
+      if (!response.ok) throw await parseError(response);
+      await fetchFlows(page);
+    },
+    [fetchFlows, page],
+  );
+
+  const duplicateFlow = useCallback(
+    async (id: string): Promise<{ id: string; name: string }> => {
+      const { baseUrl, apiKey } = getRemoteConfig();
+      if (!baseUrl) throw new Error(REMOTE_NOT_CONFIGURED_ERROR);
+      const response = await fetch(
+        `${normalizeBaseUrl(baseUrl)}/flow-requests/${id}/duplicate`,
+        { method: "POST", headers: { "api-key": apiKey } },
+      );
+      if (!response.ok) throw await parseError(response);
+      const created = await response.json();
+      await fetchFlows(page);
+      return created;
+    },
+    [fetchFlows, page],
+  );
+
   const removeFlowResource = useCallback(
     async (id: string, resource: RemoteFlowResource) => {
       const { baseUrl, apiKey } = getRemoteConfig();
@@ -255,6 +289,8 @@ const useRemoteFlows = (limit = 10) => {
     name,
     fetchFlows,
     deleteFlow,
+    renameFlow,
+    duplicateFlow,
     removeForms,
     removeSchedules,
     removeMcpTools,

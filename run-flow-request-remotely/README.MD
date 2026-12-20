@@ -112,6 +112,7 @@ Once connected, OpenCode can use the remote runner's built-in tools and any dyna
 | `save_flow_request_as_tool` | Creates a flow request and registers it as a dynamic MCP tool with a name, description, and input schema. |
 | `update_flow_request_as_tool` | Updates a saved flow request and syncs its associated dynamic MCP tool. |
 | `delete_flow_request` | Deletes a flow request, removes its associated MCP flow records, and syncs dynamic tools. |
+| `duplicate_flow_request` | Duplicates a flow request (`flowId`, `name`): creates a new flow request with the same flow, plugins, description and input schema under the given name. Fails if the name is already used. Schedules, forms and MCP tools are not copied. |
 | `get_flow_request_logs` | Returns the last 10 executions of a flow request, ordered by `executed_at` descending. |
 | `get_form_flows` | Lists saved forms with their form data, linked flow IDs/names, and public render paths. |
 | `create_form_flow` | Creates a form from its JSON data and links submissions to an existing flow request UUID. Returns the form ID and relative render URL. |

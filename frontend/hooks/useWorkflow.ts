@@ -35,6 +35,30 @@ function useWorkflow() {
     getWorkflows();
   };
 
+  const readLocalWorkflowData = async (workflowId: string) => {
+    const row = await workflowRepository.findById(workflowId);
+    if (!row) throw new Error("Flow not found");
+    return typeof row.data === "string" ? JSON.parse(row.data) : row.data;
+  };
+
+  const renameWorkflow = async (workflowId: string, name: string) => {
+    const data = await readLocalWorkflowData(workflowId);
+    await workflowRepository.update(workflowId, {
+      data: JSON.stringify({ ...data, name }),
+    });
+    await getWorkflows();
+  };
+
+  const duplicateWorkflow = async (workflowId: string) => {
+    const data = await readLocalWorkflowData(workflowId);
+    const name = `${data.name} (copy)`;
+    await workflowRepository.insert({
+      data: JSON.stringify({ ...data, name }),
+    });
+    await getWorkflows();
+    return name;
+  };
+
   function getLogs(steps: any) {
     const logs: Array<{ step: string; output: any; input: any }> = [];
     Object.keys(steps).forEach((key) => {
@@ -294,6 +318,8 @@ function useWorkflow() {
     workflows,
     getWorkflows,
     deleteWorkflow,
+    renameWorkflow,
+    duplicateWorkflow,
     getWorkflowById,
     workflow,
     runWorkflow,

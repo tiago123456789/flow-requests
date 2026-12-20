@@ -1,7 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-import { Bot, Clock, FileText, Settings } from "lucide-react";
+import { Bot, Clock, FileText, Pencil, Settings } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -53,8 +53,15 @@ import useRemoteConfig, {
 } from "@/hooks/useRemoteConfig";
 
 const WorkflowsList = () => {
-  const { importFlows, exportFlows, deleteWorkflow, workflows, getWorkflows } =
-    useWorkflow();
+  const {
+    importFlows,
+    exportFlows,
+    deleteWorkflow,
+    renameWorkflow,
+    duplicateWorkflow,
+    workflows,
+    getWorkflows,
+  } = useWorkflow();
   const { fetchPackages, packages } = useCustomNode();
   const { load } = useRemoteConfig();
   const router = useRouter();
@@ -84,6 +91,9 @@ const WorkflowsList = () => {
   const [selectedWorkflowForMcp, setSelectedWorkflowForMcp] = useState<any>(null);
   const [isScheduleFlowOpen, setIsScheduleFlowOpen] = useState(false);
   const [selectedWorkflowForSchedule, setSelectedWorkflowForSchedule] = useState<any>(null);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
+  const [isSavingName, setIsSavingName] = useState(false);
   const promptText = `Role: You are an expert integration engineer specializing in workflow automation and JSON schema mapping.
 Task: Convert a custom "Flow Remote Execution" JSON object into a standard n8n workflow JSON file.
 Input Data:  ${selectedWorkflow ? JSON.stringify(selectedWorkflow.data) : ""}
@@ -287,6 +297,105 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
     }
   };
 
+  const rowKey = (workflow: any, source: WorkflowSource) =>
+    `${source}-${workflow.id}`;
+
+  const startRename = (workflow: any, source: WorkflowSource) => {
+    setEditingKey(rowKey(workflow, source));
+    setEditingName(workflow.name ?? "");
+  };
+
+  const cancelRename = () => {
+    setEditingKey(null);
+    setEditingName("");
+  };
+
+  const handleRename = async (workflow: any, source: WorkflowSource) => {
+    const name = editingName.trim();
+    if (!name || isSavingName) return;
+    if (name === workflow.name) {
+      cancelRename();
+      return;
+    }
+    setIsSavingName(true);
+    try {
+      if (source === "local") {
+        await renameWorkflow(workflow.id, name);
+      } else {
+        await remoteFlows.renameFlow(workflow.remoteId, name);
+      }
+      toast.success("Flow renamed");
+      cancelRename();
+    } catch (error: any) {
+      toast.error(`Failed to rename flow: ${error.message}`);
+    } finally {
+      setIsSavingName(false);
+    }
+  };
+
+  const handleDuplicate = async (workflow: any, source: WorkflowSource) => {
+    try {
+      const name =
+        source === "local"
+          ? await duplicateWorkflow(workflow.id)
+          : (await remoteFlows.duplicateFlow(workflow.remoteId)).name;
+      toast.success(`Flow duplicated as "${name}"`);
+    } catch (error: any) {
+      toast.error(`Failed to duplicate flow: ${error.message}`);
+    }
+  };
+
+  const renderNameCell = (workflow: any, source: WorkflowSource) => {
+    if (editingKey !== rowKey(workflow, source)) {
+      return (
+        <div className="flex items-center gap-2">
+          <span>{workflow.name}</span>
+          <Button
+            size="icon"
+            variant="ghost"
+            className="h-7 w-7"
+            aria-label="Rename flow"
+            title="Rename flow"
+            onClick={() => startRename(workflow, source)}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      );
+    }
+    return (
+      <div className="flex items-center gap-2">
+        <Input
+          autoFocus
+          aria-label="Flow name"
+          className="h-8 max-w-xs"
+          value={editingName}
+          disabled={isSavingName}
+          onChange={(e) => setEditingName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") handleRename(workflow, source);
+            if (e.key === "Escape") cancelRename();
+          }}
+        />
+        <Button
+          size="sm"
+          disabled={!editingName.trim() || isSavingName}
+          onClick={() => handleRename(workflow, source)}
+        >
+          {isSavingName ? "Saving..." : "Save"}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={isSavingName}
+          onClick={cancelRename}
+        >
+          Cancel
+        </Button>
+      </div>
+    );
+  };
+
   const handleEdit = (workflow: any) => {
     router.push(`/workflows/edit?id=${workflow.id}`);
   };
@@ -297,6 +406,7 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
       source={source}
       onDelete={(w) => handleDelete(w, source)}
       onEdit={handleEdit}
+      onDuplicate={(w) => handleDuplicate(w, source)}
       onConvertToN8n={(w) => {
         setSelectedWorkflow(w);
         setIsModalOpen(true);
@@ -468,7 +578,7 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
                 {workflow.id}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                {workflow.name}
+                {renderNameCell(workflow, source)}
               </td>
               {source === "remote" && (
                 <>
