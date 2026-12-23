@@ -4,6 +4,16 @@ A simple, plain-English summary of what’s new in Flow Requests, grouped by dat
 
 ## 2026-12-23
 
+### 23:49
+
+**Now you can connect your saved tasks to your AI assistant in just a few clicks.** When you put together a group of tasks for an assistant, the app prepares the exact setup steps for you, so you don't have to figure out the tricky details yourself.
+
+- **Pick your AI assistant.** Choose Claude Code, OpenCode, Codex, or Gemini CLI, and the app shows the setup made for that assistant.
+- **Copy one ready-made line.** Copy a single line, paste it where you normally type commands on your computer, and press Enter to connect your tasks.
+- **Or add the settings by hand.** If you'd rather do it yourself, copy the short setup text and put it in the file the app points you to.
+- **Your own private key is already filled in.** The setup uses your group's private key, so your assistant can only use the tasks you chose to share and nothing else.
+- **Nothing can be copied by mistake.** The copy buttons only turn on once your server address and group key are in place, so you never copy an unfinished setup.
+
 ### 23:33
 
 **Now you can take care of tasks saved on your own server right from the app.** They work just like the tasks saved in your browser, so you no longer need to start over or keep track of them somewhere else.
