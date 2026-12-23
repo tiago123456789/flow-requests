@@ -2,6 +2,20 @@
 
 A simple, plain-English summary of what’s new in Flow Requests, grouped by date and time.
 
+## 2026-12-23
+
+### 23:33
+
+**Now you can take care of tasks saved on your own server right from the app.** They work just like the tasks saved in your browser, so you no longer need to start over or keep track of them somewhere else.
+
+- **Edit a task you saved online.** Open it in the visual builder, move or change its steps, and save your changes back to the very same task instead of making a new one.
+- **Find all your online tasks in one place.** A new "Remote Flows" tab shows them along with any forms, schedules, and assistant tools attached to each one. You can search by name and flip through them page by page.
+- **Rename, copy, or delete a task.** Give a task a new name, make a copy to experiment with, or delete it after a quick confirmation. Deleting a task also cleans up its forms, schedules, and assistant tools for you.
+- **Turn off just one extra feature.** Remove a task's form, its schedule, or its assistant tools on their own, without deleting the task itself.
+- **Connect once and stay connected.** Enter your server address and access key under "Configure remote" once, and the app remembers them whenever you need them.
+- **Look back at past runs.** Browse the history of what happened when your online tasks ran, page by page, to see how things went.
+- **Keep your server up to date.** These options need the newest version of the free server; if they aren't available yet, update it and they'll appear.
+
 ## 2026-12-20
 
 ### 13:09
