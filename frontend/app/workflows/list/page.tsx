@@ -396,8 +396,9 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
     );
   };
 
-  const handleEdit = (workflow: any) => {
-    router.push(`/workflows/edit?id=${workflow.id}`);
+  const handleEdit = (workflow: any, source: WorkflowSource) => {
+    const remoteParam = source === "remote" ? "&editionModeRemotely=true" : "";
+    router.push(`/workflows/edit?id=${workflow.id}${remoteParam}`);
   };
 
   const renderRowActions = (workflow: any, source: WorkflowSource) => (
@@ -405,7 +406,7 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
       workflow={workflow}
       source={source}
       onDelete={(w) => handleDelete(w, source)}
-      onEdit={handleEdit}
+      onEdit={(w) => handleEdit(w, source)}
       onDuplicate={(w) => handleDuplicate(w, source)}
       onConvertToN8n={(w) => {
         setSelectedWorkflow(w);

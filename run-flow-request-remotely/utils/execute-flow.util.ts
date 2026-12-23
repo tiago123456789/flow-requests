@@ -22,6 +22,7 @@ export async function run(
   flowName: string | null = null,
 ) {
   const requestData = { headers, body, query };
+  console.log("Received request data:", requestData);
   let workflowEngine: WorkflowEngine | undefined;
   let executionError: unknown = null;
 

@@ -51,6 +51,7 @@ import { CustomNode } from "./nodes/custom-node";
 import { DeletableEdge } from "./edges/deletable-edge";
 import { useRouter } from "next/navigation";
 import useWorkflow from "@/hooks/useWorkflow";
+import { updateRemoteFlow } from "@/hooks/useRemoteFlows";
 import Message from "@/types/message";
 import EnvData from "@/types/env-data";
 import TYPE_OPTION_MENU from "@/types/type-option-menu";
@@ -81,6 +82,23 @@ interface FlowBuilderProps {
   onFlowNameChange?: (name: string) => void;
   workflowToEdit: any;
   worlflowToEditId?: string;
+  /** Edits a flow stored on the remote server: saves there, no local runs. */
+  isRemoteEdition?: boolean;
+  /** Plugins to use instead of the locally installed ones. */
+  plugins?: any[];
+}
+
+function getUnusedNodeId(nodes: any[]): string {
+  let number = nodes.length + 1;
+  while (nodes.some((node) => node.id === `${number}`)) number += 1;
+  return `${number}`;
+}
+
+function getUnusedNodeName(nodes: any[], type: string): string {
+  const getName = (number: number) => `trigger_${type}_${number}`.toLowerCase();
+  let number = nodes.length + 1;
+  while (nodes.some((node) => node.data?.name === getName(number))) number += 1;
+  return getName(number);
 }
 
 export default function FlowBuilder({
@@ -88,11 +106,17 @@ export default function FlowBuilder({
   workflowToEdit,
   flowName,
   onFlowNameChange,
+  isRemoteEdition = false,
+  plugins,
 }: FlowBuilderProps) {
   const router = useRouter();
   const reactFlowWrapper = useRef(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [workflowId, setWorkflowId] = useState(null);
+  // Until the remote flow is on the canvas, saving would overwrite it with the
+  // default Start node.
+  const [isCanvasReady, setIsCanvasReady] = useState(!isRemoteEdition);
+  const [isSavingRemotely, setIsSavingRemotely] = useState(false);
   const [defaultDataByNodeTypes, setDefaultDataByNodeTypes] = useState<{
     [key: string]: any;
   }>(DEFAULT_VALUES);
@@ -354,18 +378,17 @@ export default function FlowBuilder({
   };
 
   const addNode = (type: string, customData: { [key: string]: any }) => {
-    const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
     const data = {
       ...defaultDataByNodeTypes[type],
       label: type.charAt(0).toUpperCase() + type.slice(1),
-      name: `trigger_${typeLabel}_${nodes.length + 1}`.toLowerCase(),
+      name: getUnusedNodeName(nodes, type),
       ...customData,
     };
 
     setOptionsOfMenu(TYPE_OPTION_MENU.NEW_NODE, data.name);
 
     const newNode = {
-      id: `${nodes.length + 1}`,
+      id: getUnusedNodeId(nodes),
       type,
       position: {
         x: 250,
@@ -387,10 +410,8 @@ export default function FlowBuilder({
       return;
     }
 
-    // @ts-ignore
-    const typeLabel = node.type.charAt(0).toUpperCase() + node.type.slice(1);
     const newNode = {
-      id: `${nodes.length + 2}`,
+      id: getUnusedNodeId(nodes),
       type: node.type,
       position: {
         x: 250,
@@ -401,9 +422,7 @@ export default function FlowBuilder({
 
     // @ts-ignore
     newNode.data.label = node.type.charAt(0).toUpperCase() + node.type.slice(1);
-    newNode.data.name = `trigger_${typeLabel}_${
-      nodes.length + 1
-    }`.toLowerCase();
+    newNode.data.name = getUnusedNodeName(nodes, node.type);
     setNodes((nds) => [...nds, { ...newNode }]);
   };
 
@@ -478,6 +497,10 @@ export default function FlowBuilder({
   const saveWorkflow = async (
     runMode: "local" | "remote" | null = null,
   ) => {
+    if (isRemoteEdition && (runMode === "local" || !isCanvasReady)) {
+      return;
+    }
+
     if (nodes.length == 0) {
       toast.error("You need at least one node to start the Worflow");
       return;
@@ -557,7 +580,14 @@ export default function FlowBuilder({
       }
 
       workflow.nodes.push(
-        parseBeforeRunOrSave(item, mapNodesById, ignoreNodeById, index, edges),
+        parseBeforeRunOrSave(
+          item,
+          mapNodesById,
+          ignoreNodeById,
+          index,
+          edges,
+          isRemoteEdition,
+        ),
       );
     }
 
@@ -565,6 +595,7 @@ export default function FlowBuilder({
       runWorkflowRemotely({
         nodes: [...workflow.nodes],
         envData: [...envData],
+        plugins,
       });
       return;
     }
@@ -582,6 +613,28 @@ export default function FlowBuilder({
         },
         ...workflow,
       });
+      return;
+    }
+
+    if (isRemoteEdition) {
+      setIsSavingRemotely(true);
+      try {
+        await updateRemoteFlow(worlflowToEditId, {
+          plugins: plugins || [],
+          flow: {
+            data: {
+              nodes: workflow.nodes,
+              envData: [...envData],
+              originalWorkflow: { nodes: [...nodes], edges: [...edges] },
+            },
+          },
+        });
+        toast.success("Remote flow updated with success");
+      } catch (error: any) {
+        toast.error(`Failed to update remote flow: ${error.message}`);
+      } finally {
+        setIsSavingRemotely(false);
+      }
       return;
     }
 
@@ -627,7 +680,7 @@ export default function FlowBuilder({
   };
 
   const loadCustomNodes = async () => {
-    const customNodes = await getCustomNodes();
+    const customNodes = await getCustomNodes(plugins);
     const items: any[] = [];
     const itemsTypes: any = {};
     const defaultDataByNodeTypesToCustomNodes: { [key: string]: any } = {};
@@ -656,11 +709,18 @@ export default function FlowBuilder({
     });
 
     setCustomNodes(items);
+    if (isRemoteEdition) {
+      // Keep steps of plugins that could not be loaded usable on the canvas.
+      workflowToEdit.originalWorkflow.nodes.forEach((node: any) => {
+        if (!nodeTypes[node.type]) itemsTypes[node.type] = CustomNode;
+      });
+    }
     setNodeTypes({ ...nodeTypes, ...itemsTypes });
     setDefaultDataByNodeTypes({
       ...defaultDataByNodeTypes,
       ...defaultDataByNodeTypesToCustomNodes,
     });
+    return defaultDataByNodeTypesToCustomNodes;
   };
 
   const setOptionsOfMenu = (
@@ -688,13 +748,20 @@ export default function FlowBuilder({
 
   useEffect(() => {
     if (workflowToEdit) {
-      loadCustomNodes().then(() => {
+      loadCustomNodes().then((customNodesData) => {
         workflowToEdit.originalWorkflow.nodes =
           workflowToEdit.originalWorkflow.nodes.map(
             (node: any, index: number) => {
               const type = node.type;
               const nodeDefaultData = defaultDataByNodeTypes[type];
               node.data.isCustomNode = nodeDefaultData?.isCustomNode || false;
+              if (isRemoteEdition) {
+                // Expressions reference steps by name, so keep stored names.
+                if (!validationDataNodeTypes[type] && !node.data.properties) {
+                  node.data.properties = customNodesData[type]?.properties || [];
+                }
+                if (node.data.name) return node;
+              }
               const typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
               node.data.name = `trigger_${typeLabel}_${
                 index + 1
@@ -709,12 +776,16 @@ export default function FlowBuilder({
           );
 
         setNodes(workflowToEdit.originalWorkflow.nodes);
-        setEdges(workflowToEdit.originalWorkflow.edges);
+        setEdges(workflowToEdit.originalWorkflow.edges || []);
         setWorkflowId(worlflowToEditId);
         const workflowEnvData = normalizeEnvData(workflowToEdit.envData || []);
         setenvData(workflowEnvData);
         setOptionsOfMenu(TYPE_OPTION_MENU.NEW_MANY_NODES, nodesName);
         setOptionsOfMenu(TYPE_OPTION_MENU.ENV_DATA, workflowEnvData);
+        setIsCanvasReady(true);
+      }).catch((error) => {
+        console.error("Failed to load the flow:", error);
+        toast.error("Failed to load the flow. Check if its plugins are available.");
       });
     }
   }, [workflowToEdit]);
@@ -806,7 +877,7 @@ export default function FlowBuilder({
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={isRunningWorkflow}
+                    disabled={isRunningWorkflow || !isCanvasReady}
                   >
                     <Play className="mr-2 h-4 w-4" />
                     Run Flow
@@ -814,7 +885,10 @@ export default function FlowBuilder({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => saveWorkflow("local")}>
+                  <DropdownMenuItem
+                    disabled={isRemoteEdition}
+                    onClick={() => saveWorkflow("local")}
+                  >
                     <Play className="mr-2 h-4 w-4" />
                     Run flow
                   </DropdownMenuItem>
@@ -832,9 +906,13 @@ export default function FlowBuilder({
                 <List className="mr-2 h-4 w-4" />
                 Env Data
               </Button>
-              <Button size="sm" onClick={() => saveWorkflow()}>
+              <Button
+                size="sm"
+                disabled={!isCanvasReady || isSavingRemotely}
+                onClick={() => saveWorkflow()}
+              >
                 <Save className="mr-2 h-4 w-4" />
-                Save Flow
+                {isSavingRemotely ? "Saving..." : "Save Flow"}
               </Button>
             </Panel>
             <Panel position="top-left" className="mt-4">

@@ -54,6 +54,36 @@ export async function renameFlowRequest(
   });
 }
 
+/**
+ * Replaces the flow (and optionally the plugins) of an existing flow request,
+ * matched by id. Name, description and schema are left untouched.
+ */
+export async function updateFlowRequest(
+  id: string,
+  changes: { flow: Record<string, any>; plugins?: any[] },
+): Promise<{ id: string; name: string } | null> {
+  const db = getDb();
+
+  return await db.transaction(async (trx) => {
+    const flowRequest = await trx("flow_requests")
+      .where("id", id)
+      .forUpdate()
+      .first();
+    if (!flowRequest) return null;
+
+    const data = await decryptDataRecord(flowRequest.data);
+    const nextData: Record<string, any> = { ...data, flow: changes.flow };
+    if (changes.plugins) nextData.plugins = changes.plugins;
+
+    await trx("flow_requests").where("id", id).update({
+      data: await encryptFlowBlobForJsonb(nextData),
+      flow: await encryptFlowBlobForJsonb(changes.flow),
+    });
+
+    return { id, name: flowRequest.name };
+  });
+}
+
 export async function duplicateFlowRequest(
   id: string,
   requestedName?: string,

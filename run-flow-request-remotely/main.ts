@@ -30,6 +30,7 @@ import {
   duplicateFlowRequest,
   FlowRequestNameConflictError,
   renameFlowRequest,
+  updateFlowRequest,
 } from "./utils/flow-request-mutations.util.ts";
 import { deleteFlowMcpTools } from "./utils/delete-flow-mcp-tools.util.ts";
 import { Cron } from "croner";
@@ -485,6 +486,52 @@ app.delete("/flow-requests/:id", async (c) => {
     mcp_flows_deleted: deleted.mcpFlowsDeleted,
     sync: syncResult,
   });
+});
+
+app.get("/flow-requests/:id", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+
+  const flowRequest = await getDb()("flow_requests").where("id", id).first();
+  if (!flowRequest) return c.json({ error: "flow_request not found" }, 404);
+
+  const { flow, plugins } = await getFlowRequestExecutionData(flowRequest);
+  return c.json({
+    id: flowRequest.id,
+    name: flowRequest.name,
+    description: flowRequest.description ?? null,
+    flow,
+    plugins,
+  });
+});
+
+app.put("/flow-requests/:id", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+  const body = await c.req.json().catch(() => null);
+  if (!Array.isArray(body?.flow?.data?.nodes)) {
+    return c.json({ error: "flow.data.nodes must be an array" }, 400);
+  }
+  if (body.plugins !== undefined && !Array.isArray(body.plugins)) {
+    return c.json({ error: "plugins must be an array" }, 400);
+  }
+
+  const updated = await updateFlowRequest(id, {
+    flow: body.flow,
+    plugins: body.plugins,
+  });
+  if (!updated) return c.json({ error: "flow_request not found" }, 404);
+  return c.json({ ...updated, updated: true });
 });
 
 app.patch("/flow-requests/:id", async (c) => {
