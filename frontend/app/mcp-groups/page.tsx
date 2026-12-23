@@ -14,10 +14,12 @@ import {
   RefreshCw,
   Search,
   Settings,
+  Terminal,
   Trash2,
   X,
 } from "lucide-react";
 import { toast, ToastContainer } from "react-toastify";
+import { McpClientInstall } from "@/components/mcp-client-install";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,6 +85,8 @@ export default function McpGroupsPage() {
   const [isTokenOpen, setIsTokenOpen] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [tokenGroupName, setTokenGroupName] = useState("");
+  // Tokens are only returned once, so installing later requires pasting it.
+  const [isTokenEditable, setIsTokenEditable] = useState(false);
 
   const [duplicatingGroup, setDuplicatingGroup] = useState<McpGroup | null>(
     null
@@ -372,6 +376,20 @@ export default function McpGroupsPage() {
     }
   };
 
+  const openInstall = (group: McpGroup) => {
+    setToken("");
+    setTokenGroupName(group.name);
+    setIsTokenEditable(true);
+    setIsTokenOpen(true);
+  };
+
+  const closeToken = () => {
+    setIsTokenOpen(false);
+    setToken(null);
+    setTokenGroupName("");
+    setIsTokenEditable(false);
+  };
+
   const copyToken = async () => {
     if (!token) return;
     try {
@@ -539,6 +557,14 @@ export default function McpGroupsPage() {
                   )}
                 </CardContent>
                 <CardFooter className="flex flex-wrap gap-2 border-t pt-4">
+                  <Button
+                    size="sm"
+                    onClick={() => openInstall(group)}
+                    disabled={busyAction !== null}
+                  >
+                    <Terminal />
+                    Install
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
@@ -794,49 +820,61 @@ export default function McpGroupsPage() {
       <Dialog
         open={isTokenOpen}
         onOpenChange={(open) => {
-          setIsTokenOpen(open);
-          if (!open) {
-            setToken(null);
-            setTokenGroupName("");
-          }
+          if (!open) closeToken();
         }}
       >
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
-              {tokenGroupName
+              {isTokenEditable
+                ? `Install "${tokenGroupName}"`
+                : tokenGroupName
                 ? `API key for "${tokenGroupName}"`
                 : "MCP group API key"}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Use this token as the <span className="font-mono">api-key</span>{" "}
-              when connecting an MCP client. It expires after one year. Store it
-              now; resetting the token invalidates this one.
-            </p>
-            <div className="flex gap-2">
-              <Input
-                readOnly
-                value={token ?? ""}
-                className="font-mono text-xs"
-              />
-              <Button onClick={() => void copyToken()}>
-                <Copy />
-                Copy
-              </Button>
+          <div className="min-w-0 space-y-5">
+            <div className="space-y-3">
+              {isTokenEditable ? (
+                <p className="text-sm text-muted-foreground">
+                  Paste this group&apos;s token to generate the install command.
+                  Tokens are shown only once; if you lost it, use{" "}
+                  <strong>Reset token</strong> to get a new one.
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Use this token as the{" "}
+                  <span className="font-mono">api-key</span> when connecting an
+                  MCP client. It expires after one year. Store it now; resetting
+                  the token invalidates this one.
+                </p>
+              )}
+              <div className="flex gap-2">
+                <Input
+                  aria-label="MCP group token"
+                  readOnly={!isTokenEditable}
+                  placeholder="mg_..."
+                  autoComplete="off"
+                  value={token ?? ""}
+                  onChange={(event) => setToken(event.target.value)}
+                  className="font-mono text-xs"
+                />
+                {!isTokenEditable && (
+                  <Button onClick={() => void copyToken()}>
+                    <Copy />
+                    Copy
+                  </Button>
+                )}
+              </div>
             </div>
+            <McpClientInstall
+              endpoint={endpoint}
+              groupName={tokenGroupName}
+              token={token ?? ""}
+            />
           </div>
           <DialogFooter>
-            <Button
-              onClick={() => {
-                setIsTokenOpen(false);
-                setToken(null);
-                setTokenGroupName("");
-              }}
-            >
-              Close
-            </Button>
+            <Button onClick={closeToken}>Close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

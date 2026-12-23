@@ -1011,6 +1011,11 @@ npm publish --access public`}</pre>
 
             <h3 className="text-xl font-semibold mb-3">Connect an MCP client with a group token</h3>
             <p className="text-muted-foreground leading-7 mb-3">
+              The token dialog and the <strong>Install</strong> button on each group
+              generate a ready-to-paste terminal command and config for Claude Code,
+              OpenCode, Codex, and Gemini CLI. To connect another client manually:
+            </p>
+            <p className="text-muted-foreground leading-7 mb-3">
               Pass the group token as the{" "}
               <code className="bg-muted px-1 rounded text-sm">api-key</code> query parameter:
             </p>
