@@ -110,6 +110,62 @@ async function parseError(response: Response): Promise<Error> {
   return new Error(body?.error || `Request failed with status ${response.status}`);
 }
 
+async function requestFlowById(
+  id: string,
+  init: RequestInit = {},
+): Promise<any> {
+  const { baseUrl, apiKey } = getRemoteConfig();
+  if (!baseUrl) throw new Error(REMOTE_NOT_CONFIGURED_ERROR);
+  const response = await fetch(
+    `${normalizeBaseUrl(baseUrl)}/flow-requests/${encodeURIComponent(id)}`,
+    { ...init, headers: { ...init.headers, "api-key": apiKey } },
+  );
+  if (response.ok) return response.json();
+
+  const body = await response.json().catch(() => null);
+  // Servers without these routes answer a plain-text 404.
+  if (response.status === 404 && !body?.error) {
+    throw new Error(
+      "This remote server doesn't support editing flows yet. Update your run-flow-request-remotely server.",
+    );
+  }
+  throw new Error(body?.error || `Request failed with status ${response.status}`);
+}
+
+export async function fetchRemoteFlow(id: string): Promise<RemoteFlow> {
+  return toRemoteFlow(await requestFlowById(id));
+}
+
+/** Updates an existing remote flow by id; never creates a new one. */
+export async function updateRemoteFlow(
+  id: string,
+  payload: {
+    plugins: any[];
+    flow: {
+      data: {
+        nodes: any[];
+        envData: any[];
+        originalWorkflow: { nodes: any[]; edges: any[] };
+      };
+    };
+  },
+): Promise<void> {
+  await requestFlowById(id, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+/** The flow's own plugins plus the local ones it does not have yet. */
+export function mergePlugins(flowPlugins: any[], localPlugins: any[]): any[] {
+  const known = new Set(flowPlugins.map((plugin) => plugin.libraryName));
+  return [
+    ...flowPlugins,
+    ...localPlugins.filter((plugin) => !known.has(plugin.libraryName)),
+  ];
+}
+
 export async function fetchFlowLogs(
   id: string,
   page = 1,

@@ -62,11 +62,9 @@ const WorkflowRowActions = ({
           <DropdownMenuItem onClick={() => onDelete(workflow)}>
             Delete
           </DropdownMenuItem>
-          {source === "local" && (
-            <DropdownMenuItem onClick={() => onEdit(workflow)}>
-              Edit
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem onClick={() => onEdit(workflow)}>
+            Edit
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onDuplicate(workflow)}>
             Duplicate
           </DropdownMenuItem>

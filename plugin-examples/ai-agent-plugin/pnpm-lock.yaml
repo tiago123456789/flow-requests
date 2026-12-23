@@ -23,6 +23,9 @@ importers:
       langchain:
         specifier: ^1.6.13
         version: 1.6.13(@langchain/core@1.5.6(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(openai@7.80.0(zod@4.6.7)))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.9)(zod@4.6.7))(@opentelemetry/api@1.9.1)(openai@7.80.0(zod@4.6.7))
+      postgres:
+        specifier: ^4.3.0
+        version: 4.3.0
       ts-loader:
         specifier: ^9.5.4
         version: 9.6.2(typescript@5.9.3)(webpack@5.112.2)
@@ -2239,6 +2242,10 @@ packages:
   pkg-dir@4.2.0:
     resolution: {integrity: sha512-HRDzbaKjC+AOWVXxAU/x54COGeIv9eb+6CkDSQoNTt4XyWoIJvuPsXizxu/Fr23EiekbtZwmh1IcIG/l/a10GQ==}
     engines: {node: '>=8'}
+
+  postgres@4.3.0:
+    resolution: {integrity: sha512-szNqTXEd4J7oYteLv420B2uDz1dVciUuS15aLjiJUdLma3vRpgxXJgX6cbYiAK8BfLmSwhhdnqe8xgC5Dsuy2w==}
+    engines: {node: '>=18'}
 
   pretty-format@30.5.1:
     resolution: {integrity: sha512-byhRAPguVKMQIj4kjJwJ5lAskVhfuiSdiYl/aLTWpgkGEmic2jYhJh1yE9ih8Ox44Xg9ccCT11/S6QrzSJuNrg==}
@@ -4935,6 +4942,8 @@ snapshots:
   pkg-dir@4.2.0:
     dependencies:
       find-up: 4.1.0
+
+  postgres@4.3.0: {}
 
   pretty-format@30.5.1:
     dependencies:

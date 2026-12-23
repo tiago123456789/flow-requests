@@ -1,10 +1,10 @@
 # Skill: AI Agent Plugin
 
 **Name:** AiAgentNode
-**Version:** 2.0.0
+**Version:** 2.0.1
 **npm package:** ai-agent-plugin-flow-request
-**CDN (browser):** https://unpkg.com/ai-agent-plugin-flow-request@2.0.0/dist/bundle.js
-**CDN (server):** https://unpkg.com/ai-agent-plugin-flow-request@2.0.0/dist/deno-bundle.js
+**CDN (browser):** https://unpkg.com/ai-agent-plugin-flow-request@2.0.1/dist/bundle.js
+**CDN (server):** https://unpkg.com/ai-agent-plugin-flow-request@2.0.1/dist/deno-bundle.js
 **Library name:** AiAgentNode
 
 ---

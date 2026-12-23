@@ -114,6 +114,7 @@ function useWorkflow() {
   const runWorkflowRemotely = async (data: {
     nodes: any[];
     envData: EnvData[];
+    plugins?: any[];
   }) => {
     const { baseUrl, apiKey } = getRemoteConfig();
     if (!baseUrl || !apiKey) {
@@ -126,7 +127,7 @@ function useWorkflow() {
     setIsRunningWorkflow(true);
     setIsLogsModalOpen(true);
     try {
-      const plugins = await pluginRepository.getAll();
+      const plugins = data.plugins ?? (await pluginRepository.getAll());
       const response = await fetch(`${normalizeBaseUrl(baseUrl)}/run`, {
         method: "POST",
         headers: {
@@ -185,8 +186,8 @@ function useWorkflow() {
     toast.success("Workflow updated with success");
   };
 
-  const getCustomNodes = async () => {
-    const results = await pluginRepository.getAll();
+  const getCustomNodes = async (customPlugins?: any[]) => {
+    const results = customPlugins ?? (await pluginRepository.getAll());
     const plugins = await packageUtil.load(results, {});
     return plugins.map((item) => item.getConfig());
   };

@@ -5,7 +5,8 @@ function parseBeforeRunOrSave(
   mapNodesById: { [key: string]: any },
   ignoreNodeById: { [key: string]: any },
   index: number,
-  edges: Array<{ [key: string]: any }>
+  edges: Array<{ [key: string]: any }>,
+  keepNames: boolean = false
 ) {
   if (item.type == NativeNodeType.start) {
     return {
@@ -87,7 +88,8 @@ function parseBeforeRunOrSave(
           mapNodesById,
           ignoreNodeById,
           index,
-          edges
+          edges,
+          keepNames
         );
       });
 
@@ -107,7 +109,8 @@ function parseBeforeRunOrSave(
           mapNodesById,
           ignoreNodeById,
           index,
-          edges
+          edges,
+          keepNames
         );
       });
 
@@ -140,7 +143,8 @@ function parseBeforeRunOrSave(
           mapNodesById,
           ignoreNodeById,
           index,
-          edges
+          edges,
+          keepNames
         );
       });
 
@@ -149,10 +153,12 @@ function parseBeforeRunOrSave(
 
   const itemData = item.data;
   delete itemData.isCustomNode;
-  delete itemData.name;
 
-  const typeLabel = item.type.charAt(0).toUpperCase() + item.type.slice(1);
-  item.data.name = `trigger_${typeLabel}_${index + 1}`.toLowerCase();
+  if (!keepNames || !itemData.name) {
+    delete itemData.name;
+    const typeLabel = item.type.charAt(0).toUpperCase() + item.type.slice(1);
+    item.data.name = `trigger_${typeLabel}_${index + 1}`.toLowerCase();
+  }
 
   return {
     type: item.type,

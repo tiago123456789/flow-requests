@@ -194,6 +194,8 @@ Protected routes require the admin `api-key` header (or an `api-key` query param
 | `DELETE /forms/:formId` | Delete a form by UUID. Requires the admin API key. |
 | `GET /forms-render/:formId` | Render a saved form as a server-side React HTML page. |
 | `POST /forms-submit/:formId` | Validate submitted form values and execute its linked flow request. |
+| `GET /flow-requests/:id` | Return one saved flow request (flow and plugins) by UUID. |
+| `PUT /flow-requests/:id` | Replace the flow, and optionally the plugins, of an existing flow request by UUID. Keeps its name, description, and schema. |
 | `DELETE /flow-requests/:id` | Delete a flow request by UUID. |
 | `GET /flow-requests/:id/logs` | Return the last 10 executions of a flow request, newest first. |
 | `POST /scheduled-flows` | Create a UTC cron schedule for a saved flow request. |
