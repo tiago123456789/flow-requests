@@ -40,9 +40,9 @@ import {
   createMcpGroup,
   deleteMcpGroup,
   duplicateMcpGroup,
+  getAvailableMcpToolsPage,
   getMcpGroup,
-  listAvailableMcpTools,
-  listMcpGroups,
+  getMcpGroupsPage,
   McpGroupError,
   removeToolFromMcpGroup,
   resetMcpGroupToken,
@@ -130,6 +130,20 @@ async function resolveMcpAuth(c: any): Promise<McpAuth | null> {
   }
 
   return null;
+}
+
+function parsePagination(c: any, defaultLimit: number) {
+  const parsedPage = Number.parseInt(c.req.query("page") ?? "1", 10);
+  const parsedLimit = Number.parseInt(
+    c.req.query("limit") ?? String(defaultLimit),
+    10,
+  );
+  return {
+    page: Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1,
+    limit: Number.isFinite(parsedLimit)
+      ? Math.min(Math.max(parsedLimit, 1), 100)
+      : defaultLimit,
+  };
 }
 
 function handleMcpGroupError(c: any, error: unknown) {
@@ -816,19 +830,34 @@ app.post("/mcp-servers/import-tools", async (c) => {
   }
 });
 
-app.get("/mcp-flows", async (c) => {  const unauthorized = checkApiKey(c);
+app.get("/mcp-flows", async (c) => {
+  const unauthorized = checkApiKey(c);
   if (unauthorized) return unauthorized;
 
+  const { page, limit } = parsePagination(c, 20);
   const db = getDb();
-  const rows = await db("mcp_flows")
-    .select(
-      "mcp_flows.*",
-      "flow_requests.name as flow_name",
-      db.raw(`CASE WHEN mcp_flows.config IS NOT NULL THEN 'proxy' ELSE 'flow' END as kind`),
-    )
-    .leftJoin("flow_requests", "mcp_flows.flow_request_id", "flow_requests.id")
-    .orderBy("mcp_flows.created_at", "desc");
-  return c.json({ tools: rows });
+  const [countResult, rows] = await Promise.all([
+    db("mcp_flows").count<{ count: string }[]>("id as count").first(),
+    db("mcp_flows")
+      .select(
+        "mcp_flows.*",
+        "flow_requests.name as flow_name",
+        db.raw(`CASE WHEN mcp_flows.config IS NOT NULL THEN 'proxy' ELSE 'flow' END as kind`),
+      )
+      .leftJoin("flow_requests", "mcp_flows.flow_request_id", "flow_requests.id")
+      .orderBy("mcp_flows.created_at", "desc")
+      .orderBy("mcp_flows.id", "desc")
+      .offset((page - 1) * limit)
+      .limit(limit),
+  ]);
+  const total = Number(countResult?.count ?? 0);
+  return c.json({
+    tools: rows,
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 });
 
 app.post("/mcp-flows/refresh", async (c) => {
@@ -908,14 +937,34 @@ app.get("/mcp-tools", async (c) => {
   const unauthorized = checkApiKey(c);
   if (unauthorized) return unauthorized;
 
-  return c.json({ tools: await listAvailableMcpTools() });
+  const { page, limit } = parsePagination(c, 20);
+  const { tools, total } = await getAvailableMcpToolsPage(
+    page,
+    limit,
+    c.req.query("search") ?? "",
+  );
+  return c.json({
+    tools,
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 });
 
 app.get("/mcp-groups", async (c) => {
   const unauthorized = checkApiKey(c);
   if (unauthorized) return unauthorized;
 
-  return c.json({ groups: await listMcpGroups() });
+  const { page, limit } = parsePagination(c, 10);
+  const { groups, total } = await getMcpGroupsPage(page, limit);
+  return c.json({
+    groups,
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
 });
 
 app.post("/mcp-groups", async (c) => {

@@ -1035,9 +1035,13 @@ npm publish --access public`}</pre>
               accepted only by the{" "}
               <code className="bg-muted px-1 rounded text-sm">/mcp</code> endpoint.
             </p>
-            <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto mb-8 whitespace-pre">{`# List all tools available to groups
+            <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto mb-8 whitespace-pre">{`# List all tools available to groups (paginated; search is optional)
 curl -H 'api-key: YOUR_ADMIN_KEY' \\
-  http://localhost:7000/mcp-tools
+  'http://localhost:7000/mcp-tools?page=1&limit=20&search=flow'
+
+# List the groups, one page at a time
+curl -H 'api-key: YOUR_ADMIN_KEY' \\
+  'http://localhost:7000/mcp-groups?page=1&limit=10'
 
 # Create a group and receive its mg_... token
 curl -X POST http://localhost:7000/mcp-groups \\

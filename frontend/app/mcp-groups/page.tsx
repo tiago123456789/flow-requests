@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { toast, ToastContainer } from "react-toastify";
+import { InfiniteScrollSentinel } from "@/components/infinite-scroll-sentinel";
 import { McpClientInstall } from "@/components/mcp-client-install";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,7 @@ import {
   createMcpGroup,
   deleteMcpGroup,
   duplicateMcpGroup,
+  fetchAllAvailableMcpToolNames,
   fetchAvailableMcpTools,
   fetchMcpGroups,
   removeMcpGroupTool,
@@ -56,6 +58,10 @@ import {
   updateMcpGroup,
 } from "@/services/mcp-groups.service";
 import type { AvailableMcpTool, McpGroup } from "@/types/mcp-group";
+
+// Fills the 1, 2 and 3 column grids evenly.
+const GROUPS_PAGE_SIZE = 12;
+const TOOL_SEARCH_DEBOUNCE_MS = 300;
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Unexpected error";
@@ -70,7 +76,15 @@ export default function McpGroupsPage() {
   const [endpoint, setEndpoint] = useState("");
   const [adminKey, setAdminKey] = useState("");
   const [groups, setGroups] = useState<McpGroup[]>([]);
-  const [availableTools, setAvailableTools] = useState<AvailableMcpTool[]>([]);
+  const [totalGroups, setTotalGroups] = useState(0);
+  const [hasMoreGroups, setHasMoreGroups] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
+  // Only the latest request may update the list; older responses are ignored.
+  const groupsRequestRef = useRef(0);
+  const groupsBusyRef = useRef(false);
+  // Connection the current list came from; the inputs may be half-edited.
+  const loadedConfigRef = useRef({ endpoint: "", adminKey: "" });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -80,6 +94,16 @@ export default function McpGroupsPage() {
   const [groupName, setGroupName] = useState("");
   const [selectedTools, setSelectedTools] = useState<Set<string>>(new Set());
   const [toolSearch, setToolSearch] = useState("");
+  const [tools, setTools] = useState<AvailableMcpTool[]>([]);
+  const [hasMoreTools, setHasMoreTools] = useState(false);
+  const [isLoadingTools, setIsLoadingTools] = useState(false);
+  const [toolsError, setToolsError] = useState<string | null>(null);
+  const [isSelectingAll, setIsSelectingAll] = useState(false);
+  const toolsRequestRef = useRef(0);
+  const toolsBusyRef = useRef(false);
+  const toolsPageRef = useRef(0);
+  const toolsListRef = useRef<HTMLDivElement>(null);
+  const formSessionRef = useRef(0);
   const [isSaving, setIsSaving] = useState(false);
 
   const [isTokenOpen, setIsTokenOpen] = useState(false);
@@ -98,7 +122,8 @@ export default function McpGroupsPage() {
     async (nextEndpoint: string, nextAdminKey: string) => {
       if (!nextEndpoint.trim()) {
         setGroups([]);
-        setAvailableTools([]);
+        setTotalGroups(0);
+        setHasMoreGroups(false);
         return;
       }
       if (!nextAdminKey.trim()) {
@@ -106,21 +131,37 @@ export default function McpGroupsPage() {
         return;
       }
 
+      const requestId = ++groupsRequestRef.current;
+      groupsBusyRef.current = true;
       setIsLoading(true);
+      setIsLoadingMore(false);
       setError(null);
+      setLoadMoreError(null);
       try {
-        const [nextGroups, nextTools] = await Promise.all([
-          fetchMcpGroups(nextEndpoint, nextAdminKey),
-          fetchAvailableMcpTools(nextEndpoint, nextAdminKey),
-        ]);
-        setGroups(nextGroups);
-        setAvailableTools(nextTools);
+        const result = await fetchMcpGroups(
+          nextEndpoint,
+          nextAdminKey,
+          1,
+          GROUPS_PAGE_SIZE
+        );
+        if (requestId !== groupsRequestRef.current) return;
+        loadedConfigRef.current = {
+          endpoint: nextEndpoint,
+          adminKey: nextAdminKey,
+        };
+        setGroups(result.groups);
+        setTotalGroups(result.total);
+        setHasMoreGroups(result.page < result.totalPages);
       } catch (loadError) {
+        if (requestId !== groupsRequestRef.current) return;
         const message = getErrorMessage(loadError);
         setError(message);
         toast.error(`Failed to load MCP groups: ${message}`);
       } finally {
-        setIsLoading(false);
+        if (requestId === groupsRequestRef.current) {
+          groupsBusyRef.current = false;
+          setIsLoading(false);
+        }
       }
     },
     []
@@ -135,19 +176,133 @@ export default function McpGroupsPage() {
     }
   }, [fetchData]);
 
-  const filteredTools = useMemo(() => {
-    const search = toolSearch.trim().toLowerCase();
-    const sorted = [...availableTools].sort((left, right) => {
-      if (left.type !== right.type) return left.type === "built-in" ? -1 : 1;
-      return left.name.localeCompare(right.name);
-    });
-    if (!search) return sorted;
-    return sorted.filter(
-      (tool) =>
-        tool.name.toLowerCase().includes(search) ||
-        (tool.server_name?.toLowerCase().includes(search) ?? false)
+  const loadMoreGroups = async () => {
+    if (groupsBusyRef.current) return;
+    groupsBusyRef.current = true;
+    const requestId = ++groupsRequestRef.current;
+    const { endpoint: baseUrl, adminKey: apiKey } = loadedConfigRef.current;
+
+    setIsLoadingMore(true);
+    setLoadMoreError(null);
+    try {
+      const knownIds = new Set(groups.map((group) => group.id));
+      // Derived from the loaded count, so groups created or deleted here do not
+      // shift the next page past groups that were never loaded.
+      let page = Math.floor(groups.length / GROUPS_PAGE_SIZE) + 1;
+      while (true) {
+        const result = await fetchMcpGroups(
+          baseUrl,
+          apiKey,
+          page,
+          GROUPS_PAGE_SIZE
+        );
+        if (requestId !== groupsRequestRef.current) return;
+
+        const more = page < result.totalPages;
+        if (more && result.groups.every((group) => knownIds.has(group.id))) {
+          page += 1;
+          continue;
+        }
+        setGroups((previous) => {
+          const ids = new Set(previous.map((group) => group.id));
+          return [
+            ...previous,
+            ...result.groups.filter((group) => !ids.has(group.id)),
+          ];
+        });
+        setTotalGroups(result.total);
+        setHasMoreGroups(more);
+        return;
+      }
+    } catch (loadError) {
+      if (requestId === groupsRequestRef.current) {
+        setLoadMoreError(
+          `Failed to load more groups: ${getErrorMessage(loadError)}`
+        );
+      }
+    } finally {
+      if (requestId === groupsRequestRef.current) {
+        groupsBusyRef.current = false;
+        setIsLoadingMore(false);
+      }
+    }
+  };
+
+  const loadTools = async (page: number, search: string) => {
+    const requestId = ++toolsRequestRef.current;
+    toolsBusyRef.current = true;
+    setIsLoadingTools(true);
+    setToolsError(null);
+    try {
+      const result = await fetchAvailableMcpTools(endpoint, adminKey, {
+        page,
+        search,
+      });
+      if (requestId !== toolsRequestRef.current) return;
+
+      toolsPageRef.current = page;
+      setTools((previous) => {
+        if (page === 1) return result.tools;
+        const names = new Set(previous.map((tool) => tool.name));
+        return [
+          ...previous,
+          ...result.tools.filter((tool) => !names.has(tool.name)),
+        ];
+      });
+      setHasMoreTools(page < result.totalPages);
+      if (page === 1) {
+        toolsListRef.current
+          ?.closest('[data-slot="scroll-area-viewport"]')
+          ?.scrollTo({ top: 0 });
+      }
+    } catch (loadError) {
+      if (requestId === toolsRequestRef.current) {
+        setToolsError(`Failed to load tools: ${getErrorMessage(loadError)}`);
+      }
+    } finally {
+      if (requestId === toolsRequestRef.current) {
+        toolsBusyRef.current = false;
+        setIsLoadingTools(false);
+      }
+    }
+  };
+
+  const loadMoreTools = () => {
+    if (toolsBusyRef.current) return;
+    void loadTools(toolsPageRef.current + 1, toolSearch.trim());
+  };
+
+  // Loads the first page when the form opens and whenever the search changes.
+  useEffect(() => {
+    if (!isFormOpen) return;
+    // Drop any response for the previous search while the debounce is pending.
+    toolsRequestRef.current += 1;
+    toolsBusyRef.current = true;
+    toolsPageRef.current = 0;
+    setIsLoadingTools(true);
+    setToolsError(null);
+    setHasMoreTools(false);
+
+    const search = toolSearch.trim();
+    const timer = setTimeout(
+      () => void loadTools(1, search),
+      search ? TOOL_SEARCH_DEBOUNCE_MS : 0
     );
-  }, [availableTools, toolSearch]);
+    return () => clearTimeout(timer);
+    // The endpoint and key cannot change while the form is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFormOpen, toolSearch]);
+
+  useEffect(() => {
+    if (!isFormOpen) return;
+    return () => {
+      toolsRequestRef.current += 1;
+      formSessionRef.current += 1;
+      setTools([]);
+      setHasMoreTools(false);
+      setIsSelectingAll(false);
+    };
+  }, [isFormOpen]);
 
   const handleSaveConfig = () => {
     if (!endpoint.trim()) {
@@ -247,6 +402,7 @@ export default function McpGroupsPage() {
           tools,
         });
         setGroups((previous) => [result.group, ...previous]);
+        setTotalGroups((previous) => previous + 1);
         setIsFormOpen(false);
         setEditingGroup(null);
         setToken(result.token);
@@ -297,6 +453,7 @@ export default function McpGroupsPage() {
         { name: trimmedName }
       );
       setGroups((previous) => [result.group, ...previous]);
+      setTotalGroups((previous) => previous + 1);
       closeDuplicate();
       setToken(result.token);
       setTokenGroupName(result.group.name);
@@ -323,6 +480,7 @@ export default function McpGroupsPage() {
     try {
       await deleteMcpGroup(endpoint, adminKey, group.id);
       setGroups((previous) => previous.filter((item) => item.id !== group.id));
+      setTotalGroups((previous) => Math.max(0, previous - 1));
       toast.success(`MCP group "${group.name}" deleted`);
     } catch (deleteError) {
       toast.error(`Failed to delete MCP group: ${getErrorMessage(deleteError)}`);
@@ -400,8 +558,20 @@ export default function McpGroupsPage() {
     }
   };
 
-  const selectAllTools = () => {
-    setSelectedTools(new Set(availableTools.map((tool) => tool.name)));
+  // Selects every available tool, including pages that are not loaded yet.
+  const selectAllTools = async () => {
+    const session = formSessionRef.current;
+    setIsSelectingAll(true);
+    try {
+      const names = await fetchAllAvailableMcpToolNames(endpoint, adminKey);
+      if (session === formSessionRef.current) setSelectedTools(new Set(names));
+    } catch (selectError) {
+      if (session === formSessionRef.current) {
+        toast.error(`Failed to select all tools: ${getErrorMessage(selectError)}`);
+      }
+    } finally {
+      if (session === formSessionRef.current) setIsSelectingAll(false);
+    }
   };
 
   return (
@@ -485,7 +655,7 @@ export default function McpGroupsPage() {
 
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-semibold">Groups</h2>
-          <Badge variant="secondary">{groups.length}</Badge>
+          <Badge variant="secondary">{totalGroups}</Badge>
         </div>
 
         {isLoading && groups.length === 0 ? (
@@ -493,7 +663,7 @@ export default function McpGroupsPage() {
             <Loader2 className="animate-spin" />
             Loading MCP groups...
           </div>
-        ) : groups.length === 0 ? (
+        ) : groups.length === 0 && !hasMoreGroups ? (
           <Card>
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
               No MCP groups found. Configure the remote connection and create a
@@ -607,6 +777,14 @@ export default function McpGroupsPage() {
             ))}
           </div>
         )}
+
+        <InfiniteScrollSentinel
+          hasMore={hasMoreGroups && !isLoading}
+          isLoading={isLoadingMore}
+          error={loadMoreError}
+          onLoadMore={() => void loadMoreGroups()}
+          loadingText="Loading more groups..."
+        />
       </div>
 
       <Dialog
@@ -615,7 +793,7 @@ export default function McpGroupsPage() {
           if (!open) closeForm();
         }}
       >
-        <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[95vw]">
           <DialogHeader>
             <DialogTitle>
               {editingGroup ? "Edit MCP group" : "Create MCP group"}
@@ -646,8 +824,10 @@ export default function McpGroupsPage() {
                     type="button"
                     size="sm"
                     variant="ghost"
-                    onClick={selectAllTools}
+                    onClick={() => void selectAllTools()}
+                    disabled={isSelectingAll}
                   >
+                    {isSelectingAll && <Loader2 className="animate-spin" />}
                     Select all
                   </Button>
                   <Button
@@ -673,13 +853,15 @@ export default function McpGroupsPage() {
               </div>
 
               <ScrollArea className="h-72 rounded-md border">
-                <div className="space-y-1 p-2">
-                  {filteredTools.length === 0 ? (
-                    <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-                      No tools available.
-                    </p>
+                <div ref={toolsListRef} className="space-y-1 p-2">
+                  {tools.length === 0 ? (
+                    !isLoadingTools && !toolsError && (
+                      <p className="px-2 py-6 text-center text-sm text-muted-foreground">
+                        No tools available.
+                      </p>
+                    )
                   ) : (
-                    filteredTools.map((tool) => {
+                    tools.map((tool) => {
                       const selected = selectedTools.has(tool.name);
                       return (
                         <button
@@ -728,6 +910,13 @@ export default function McpGroupsPage() {
                       );
                     })
                   )}
+                  <InfiniteScrollSentinel
+                    hasMore={hasMoreTools}
+                    isLoading={isLoadingTools}
+                    error={toolsError}
+                    onLoadMore={loadMoreTools}
+                    loadingText="Loading tools..."
+                  />
                 </div>
               </ScrollArea>
             </div>

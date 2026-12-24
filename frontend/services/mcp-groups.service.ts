@@ -1,9 +1,10 @@
 import { normalizeBaseUrl } from "@/hooks/useRemoteConfig";
 import type {
-  AvailableMcpTool,
+  AvailableMcpToolsPage,
   CreateMcpGroupResponse,
   DuplicateMcpGroupResponse,
   McpGroup,
+  McpGroupsPage,
   ResetMcpGroupTokenResponse,
 } from "@/types/mcp-group";
 
@@ -49,28 +50,79 @@ async function request<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+// Servers older than the paginated endpoints return everything at once, without
+// the pagination fields: treat that response as a single complete page.
+function pageInfo(
+  data: Partial<McpGroupsPage | AvailableMcpToolsPage>,
+  itemCount: number,
+  limit: number
+) {
+  if (data.totalPages === undefined) {
+    return { page: 1, limit, total: itemCount, totalPages: 1 };
+  }
+  return {
+    page: data.page ?? 1,
+    limit: data.limit ?? limit,
+    total: data.total ?? itemCount,
+    totalPages: data.totalPages,
+  };
+}
+
 export async function fetchAvailableMcpTools(
   baseUrl: string,
-  apiKey: string
-): Promise<AvailableMcpTool[]> {
-  const data = await request<{ tools?: AvailableMcpTool[] }>(
+  apiKey: string,
+  {
+    page = 1,
+    limit = 20,
+    search = "",
+  }: { page?: number; limit?: number; search?: string } = {}
+): Promise<AvailableMcpToolsPage> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+  if (search) params.set("search", search);
+  const data = await request<Partial<AvailableMcpToolsPage>>(
     baseUrl,
     apiKey,
-    "/mcp-tools"
+    `/mcp-tools?${params}`
   );
-  return data.tools ?? [];
+  const tools = data.tools ?? [];
+  return { tools, ...pageInfo(data, tools.length, limit) };
+}
+
+export async function fetchAllAvailableMcpToolNames(
+  baseUrl: string,
+  apiKey: string
+): Promise<string[]> {
+  const names: string[] = [];
+  let page = 1;
+  let totalPages = 1;
+  do {
+    const result = await fetchAvailableMcpTools(baseUrl, apiKey, {
+      page,
+      limit: 100,
+    });
+    names.push(...result.tools.map((tool) => tool.name));
+    totalPages = result.totalPages;
+    page += 1;
+  } while (page <= totalPages);
+  return names;
 }
 
 export async function fetchMcpGroups(
   baseUrl: string,
-  apiKey: string
-): Promise<McpGroup[]> {
-  const data = await request<{ groups?: McpGroup[] }>(
+  apiKey: string,
+  page = 1,
+  limit = 12
+): Promise<McpGroupsPage> {
+  const data = await request<Partial<McpGroupsPage>>(
     baseUrl,
     apiKey,
-    "/mcp-groups"
+    `/mcp-groups?page=${page}&limit=${limit}`
   );
-  return data.groups ?? [];
+  const groups = data.groups ?? [];
+  return { groups, ...pageInfo(data, groups.length, limit) };
 }
 
 export function createMcpGroup(
