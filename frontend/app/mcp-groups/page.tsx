@@ -13,14 +13,14 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Settings,
   Terminal,
   Trash2,
   X,
 } from "lucide-react";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import { InfiniteScrollSentinel } from "@/components/infinite-scroll-sentinel";
 import { McpClientInstall } from "@/components/mcp-client-install";
+import { RemoteNotConfiguredNotice } from "@/components/remote-not-configured-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,10 +42,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import {
-  getRemoteConfig,
-  saveRemoteConfig,
-} from "@/hooks/useRemoteConfig";
+import { openRemoteConfig, useSavedRemoteConfig } from "@/hooks/useRemoteConfig";
 import {
   createMcpGroup,
   deleteMcpGroup,
@@ -73,8 +70,11 @@ function formatDate(value: string): string {
 }
 
 export default function McpGroupsPage() {
-  const [endpoint, setEndpoint] = useState("");
-  const [adminKey, setAdminKey] = useState("");
+  const {
+    baseUrl: endpoint,
+    apiKey: adminKey,
+    isConfigured,
+  } = useSavedRemoteConfig();
   const [groups, setGroups] = useState<McpGroup[]>([]);
   const [totalGroups, setTotalGroups] = useState(0);
   const [hasMoreGroups, setHasMoreGroups] = useState(false);
@@ -83,8 +83,6 @@ export default function McpGroupsPage() {
   // Only the latest request may update the list; older responses are ignored.
   const groupsRequestRef = useRef(0);
   const groupsBusyRef = useRef(false);
-  // Connection the current list came from; the inputs may be half-edited.
-  const loadedConfigRef = useRef({ endpoint: "", adminKey: "" });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -120,17 +118,6 @@ export default function McpGroupsPage() {
 
   const fetchData = useCallback(
     async (nextEndpoint: string, nextAdminKey: string) => {
-      if (!nextEndpoint.trim()) {
-        setGroups([]);
-        setTotalGroups(0);
-        setHasMoreGroups(false);
-        return;
-      }
-      if (!nextAdminKey.trim()) {
-        setError("API key is required to load MCP groups.");
-        return;
-      }
-
       const requestId = ++groupsRequestRef.current;
       groupsBusyRef.current = true;
       setIsLoading(true);
@@ -145,10 +132,6 @@ export default function McpGroupsPage() {
           GROUPS_PAGE_SIZE
         );
         if (requestId !== groupsRequestRef.current) return;
-        loadedConfigRef.current = {
-          endpoint: nextEndpoint,
-          adminKey: nextAdminKey,
-        };
         setGroups(result.groups);
         setTotalGroups(result.total);
         setHasMoreGroups(result.page < result.totalPages);
@@ -168,19 +151,23 @@ export default function McpGroupsPage() {
   );
 
   useEffect(() => {
-    const stored = getRemoteConfig();
-    setEndpoint(stored.baseUrl);
-    setAdminKey(stored.apiKey);
-    if (stored.baseUrl.trim() && stored.apiKey.trim()) {
-      void fetchData(stored.baseUrl, stored.apiKey);
-    }
-  }, [fetchData]);
+    // Never show groups that belong to the previous connection.
+    groupsRequestRef.current += 1;
+    groupsBusyRef.current = false;
+    setGroups([]);
+    setTotalGroups(0);
+    setHasMoreGroups(false);
+    setIsLoading(false);
+    setIsLoadingMore(false);
+    setLoadMoreError(null);
+    setError(null);
+    if (isConfigured) void fetchData(endpoint, adminKey);
+  }, [fetchData, isConfigured, endpoint, adminKey]);
 
   const loadMoreGroups = async () => {
     if (groupsBusyRef.current) return;
     groupsBusyRef.current = true;
     const requestId = ++groupsRequestRef.current;
-    const { endpoint: baseUrl, adminKey: apiKey } = loadedConfigRef.current;
 
     setIsLoadingMore(true);
     setLoadMoreError(null);
@@ -191,8 +178,8 @@ export default function McpGroupsPage() {
       let page = Math.floor(groups.length / GROUPS_PAGE_SIZE) + 1;
       while (true) {
         const result = await fetchMcpGroups(
-          baseUrl,
-          apiKey,
+          endpoint,
+          adminKey,
           page,
           GROUPS_PAGE_SIZE
         );
@@ -289,7 +276,7 @@ export default function McpGroupsPage() {
       search ? TOOL_SEARCH_DEBOUNCE_MS : 0
     );
     return () => clearTimeout(timer);
-    // The endpoint and key cannot change while the form is open.
+    // The configuration button is not reachable while the form is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFormOpen, toolSearch]);
 
@@ -304,33 +291,19 @@ export default function McpGroupsPage() {
     };
   }, [isFormOpen]);
 
-  const handleSaveConfig = () => {
-    if (!endpoint.trim()) {
-      toast.error("Please enter the endpoint (API URL)");
-      return;
-    }
-    if (!adminKey.trim()) {
-      toast.error("Please enter the admin API key");
-      return;
-    }
-    saveRemoteConfig(endpoint, adminKey);
-    toast.success("Remote config saved");
-    void fetchData(endpoint, adminKey);
-  };
-
   const handleRefresh = () => {
-    if (!endpoint.trim()) {
-      toast.error("Please enter the endpoint (API URL)");
-      return;
-    }
-    if (!adminKey.trim()) {
-      toast.error("Please enter the admin API key");
+    if (!isConfigured) {
+      openRemoteConfig();
       return;
     }
     void fetchData(endpoint, adminKey);
   };
 
   const openCreate = () => {
+    if (!isConfigured) {
+      openRemoteConfig();
+      return;
+    }
     setEditingGroup(null);
     setGroupName("");
     setSelectedTools(new Set());
@@ -364,7 +337,7 @@ export default function McpGroupsPage() {
   };
 
   const handleSubmit = async () => {
-    if (!endpoint.trim() || !adminKey.trim()) {
+    if (!isConfigured) {
       toast.error("Configure the remote endpoint and admin API key first");
       return;
     }
@@ -429,7 +402,7 @@ export default function McpGroupsPage() {
 
   const handleDuplicate = async () => {
     if (!duplicatingGroup || isDuplicating) return;
-    if (!endpoint.trim() || !adminKey.trim()) {
+    if (!isConfigured) {
       toast.error("Configure the remote endpoint and admin API key first");
       return;
     }
@@ -576,8 +549,7 @@ export default function McpGroupsPage() {
 
   return (
     <main className="min-h-screen bg-background">
-      <ToastContainer />
-      <div className="container mx-auto space-y-6 p-6">
+      <div className="container mx-auto space-y-6 p-6 pb-24">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
             <Link href="/workflows/list">
@@ -609,43 +581,7 @@ export default function McpGroupsPage() {
           </div>
         </div>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">Remote connection</CardTitle>
-            <CardDescription>
-              Use the admin API key. It is stored in localStorage and shared with
-              the other remote features.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] md:items-end">
-              <div className="space-y-2">
-                <Label htmlFor="mcp-groups-endpoint">Endpoint (API URL)</Label>
-                <Input
-                  id="mcp-groups-endpoint"
-                  type="text"
-                  placeholder="https://your-app.onrender.com"
-                  value={endpoint}
-                  onChange={(event) => setEndpoint(event.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="mcp-groups-api-key">Admin API key</Label>
-                <Input
-                  id="mcp-groups-api-key"
-                  type="password"
-                  placeholder="Enter admin API key"
-                  value={adminKey}
-                  onChange={(event) => setAdminKey(event.target.value)}
-                />
-              </div>
-              <Button variant="secondary" onClick={handleSaveConfig}>
-                <Settings />
-                Save
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        <RemoteNotConfiguredNotice />
 
         {error && (
           <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -666,8 +602,7 @@ export default function McpGroupsPage() {
         ) : groups.length === 0 && !hasMoreGroups ? (
           <Card>
             <CardContent className="py-10 text-center text-sm text-muted-foreground">
-              No MCP groups found. Configure the remote connection and create a
-              group to get started.
+              No MCP groups found. Create a group to get started.
             </CardContent>
           </Card>
         ) : (

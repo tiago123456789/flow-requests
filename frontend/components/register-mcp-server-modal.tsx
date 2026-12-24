@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { RemoteNotConfiguredNotice } from "@/components/remote-not-configured-notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "react-toastify";
-import useRemoteConfig, { normalizeBaseUrl } from "@/hooks/useRemoteConfig";
+import { normalizeBaseUrl, useSavedRemoteConfig } from "@/hooks/useRemoteConfig";
 
 interface ImportResult {
   imported: number;
@@ -29,7 +30,7 @@ const RegisterMcpServerModal = ({
   isOpen,
   onClose,
 }: RegisterMcpServerModalProps) => {
-  const { baseUrl, apiKey, setBaseUrl, setApiKey, load } = useRemoteConfig();
+  const { baseUrl, apiKey, isConfigured } = useSavedRemoteConfig();
 
   const [transportType, setTransportType] = useState<"http" | "stdio" | "openapi">("http");
 
@@ -54,7 +55,6 @@ const RegisterMcpServerModal = ({
 
   useEffect(() => {
     if (isOpen) {
-      load();
       setImportResult(null);
       setTransportType("http");
       setServerName("");
@@ -66,7 +66,7 @@ const RegisterMcpServerModal = ({
       setOpenApiUrl("");
       setOpenApiHeaders("");
     }
-  }, [isOpen, load]);
+  }, [isOpen]);
 
   const handleClose = () => {
     setImportResult(null);
@@ -113,11 +113,6 @@ const RegisterMcpServerModal = ({
   };
 
   const handleImport = async () => {
-    if (!baseUrl.trim()) {
-      toast.error("Please enter the endpoint (API URL)");
-      return;
-    }
-
     if (!serverName.trim()) {
       toast.error("Please enter a server name");
       return;
@@ -202,29 +197,7 @@ const RegisterMcpServerModal = ({
         </DialogHeader>
 
         <div className="space-y-5">
-          {/* Remote config */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="reg-mcp-endpoint">Flow Requests Endpoint</Label>
-              <Input
-                id="reg-mcp-endpoint"
-                type="text"
-                placeholder="https://your-app.onrender.com"
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="reg-mcp-api-key">API Key</Label>
-              <Input
-                id="reg-mcp-api-key"
-                type="password"
-                placeholder="Enter API key"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-              />
-            </div>
-          </div>
+          <RemoteNotConfiguredNotice />
 
           {/* Server name */}
           <div>
@@ -421,7 +394,7 @@ const RegisterMcpServerModal = ({
           <Button onClick={handleClose} variant="outline">
             Close
           </Button>
-          <Button onClick={handleImport} disabled={isImporting}>
+          <Button onClick={handleImport} disabled={isImporting || !isConfigured}>
             {isImporting ? "Importing..." : "Import tools"}
           </Button>
         </DialogFooter>

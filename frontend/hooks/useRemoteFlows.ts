@@ -78,7 +78,7 @@ interface RemoteFlowsResponse {
 type RemoteFlowResource = "forms" | "schedules" | "mcp-tools";
 
 export const REMOTE_NOT_CONFIGURED_ERROR =
-  "Remote is not configured. Use Actions > Configure remote first.";
+  "Remote is not configured. Set the endpoint and API key first.";
 
 function toRemoteFlow(item: RemoteFlowsResponse["data"][number]): RemoteFlow {
   const flowData = item.flow?.data || {};

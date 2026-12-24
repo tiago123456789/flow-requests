@@ -119,7 +119,7 @@ function useWorkflow() {
     const { baseUrl, apiKey } = getRemoteConfig();
     if (!baseUrl || !apiKey) {
       toast.error(
-        "Configure the remote flow-requests first (Flows page → Configure remote)",
+        "Configure the remote flow-requests first (settings button in the bottom-right corner)",
       );
       return;
     }

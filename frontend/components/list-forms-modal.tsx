@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Copy, ExternalLink, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
+import { RemoteNotConfiguredNotice } from "@/components/remote-not-configured-notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,10 +12,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import useRemoteConfig, { getRemoteConfig, normalizeBaseUrl } from "@/hooks/useRemoteConfig";
+import { normalizeBaseUrl, useSavedRemoteConfig } from "@/hooks/useRemoteConfig";
 import { deleteForm, getForms } from "@/services/forms.service";
 import type { FormFlow } from "@/types/form-flow";
 
@@ -24,7 +23,7 @@ interface ListFormsModalProps {
 }
 
 const ListFormsModal = ({ isOpen, onClose }: ListFormsModalProps) => {
-  const { baseUrl, apiKey, setBaseUrl, setApiKey, load } = useRemoteConfig();
+  const { baseUrl, apiKey, isConfigured } = useSavedRemoteConfig();
   const [forms, setForms] = useState<FormFlow[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -33,13 +32,9 @@ const ListFormsModal = ({ isOpen, onClose }: ListFormsModalProps) => {
   useEffect(() => {
     if (!isOpen) return;
 
-    load();
-    const stored = getRemoteConfig();
-    const envBackendUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.trim();
-    if (!stored.baseUrl && envBackendUrl) setBaseUrl(envBackendUrl);
     setForms([]);
     setHasSearched(false);
-  }, [isOpen, load, setBaseUrl]);
+  }, [isOpen]);
 
   const handleClose = () => {
     setForms([]);
@@ -49,15 +44,6 @@ const ListFormsModal = ({ isOpen, onClose }: ListFormsModalProps) => {
   };
 
   const handleSearch = async () => {
-    if (!baseUrl.trim()) {
-      toast.error("Please enter the endpoint (API URL)");
-      return;
-    }
-    if (!apiKey.trim()) {
-      toast.error("Please enter the API key");
-      return;
-    }
-
     setIsSearching(true);
     try {
       const result = await getForms(baseUrl, apiKey);
@@ -105,36 +91,15 @@ const ListFormsModal = ({ isOpen, onClose }: ListFormsModalProps) => {
           <DialogTitle>Flow Forms</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div>
-              <Label htmlFor="forms-endpoint">Endpoint</Label>
-              <Input
-                id="forms-endpoint"
-                type="url"
-                placeholder="https://your-app.example.com"
-                value={baseUrl}
-                onChange={(event) => setBaseUrl(event.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="forms-api-key">API key</Label>
-              <Input
-                id="forms-api-key"
-                type="password"
-                placeholder="Enter API key"
-                value={apiKey}
-                onChange={(event) => setApiKey(event.target.value)}
-              />
-            </div>
-          </div>
-          <Button type="button" onClick={handleSearch} disabled={isSearching}>
+          <RemoteNotConfiguredNotice />
+          <Button type="button" onClick={handleSearch} disabled={isSearching || !isConfigured}>
             {isSearching ? "Searching..." : "Search"}
           </Button>
 
           <ScrollArea className="max-h-96">
             {!hasSearched ? (
               <p className="text-sm text-muted-foreground">
-                Enter the backend endpoint and API key, then search for forms.
+                Click Search to list the forms.
               </p>
             ) : forms.length === 0 ? (
               <p className="text-sm text-muted-foreground">No forms found.</p>

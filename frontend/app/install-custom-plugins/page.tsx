@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import AvailablePluginsDialog from "@/components/available-plugins-dialog";
-import { ToastContainer } from "react-toastify";
 import Link from "next/link";
 import useCustomNode from "@/hooks/useCustomPlugin";
 
@@ -35,7 +34,6 @@ export default function InstallCustomPackages() {
 
   return (
     <div className="container mx-auto py-8 px-4">
-      <ToastContainer />
       <div className="mb-8">
         <Link href="/workflows/list">
           <Button variant="outline" className="mb-4">

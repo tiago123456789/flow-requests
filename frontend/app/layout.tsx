@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ToastContainer } from "react-toastify";
+import { RemoteConfigButton } from "@/components/remote-config-button";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -44,7 +46,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`antialiased`}>{children}</body>
+      <body className={`antialiased`}>
+        {children}
+        <RemoteConfigButton />
+        <ToastContainer />
+      </body>
     </html>
   );
 }

@@ -14,7 +14,7 @@ import ReactFlow, {
   type NodeTypes,
 } from "reactflow";
 import "reactflow/dist/style.css";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 
 import { StartNode } from "./nodes/start-node";
 import { ApiNode } from "./nodes/api-node";
@@ -29,7 +29,6 @@ import {
   Upload,
   Globe,
   List,
-  Settings,
   ClipboardCopy,
   ClipboardPaste,
   ChevronDown,
@@ -44,7 +43,6 @@ import { z } from "zod";
 import { CodeNode } from "./nodes/code-node";
 import { EnvDataModal } from "./env-data-modal";
 import { LogsModal } from "./logs-modal";
-import { SettingsModal } from "./settings-modal";
 import { AddCurlModal } from "./add-curl-modal";
 import { FlowSidebar } from "./flow-sidebar";
 import { CustomNode } from "./nodes/custom-node";
@@ -137,11 +135,6 @@ export default function FlowBuilder({
   const [httpRequestNodes, setHttpRequestNodes] = useState<any[]>([]);
   const [envData, setenvData] = useState<EnvData[]>([]);
   const [isEnvDataModalOpen, setIsEnvDataModalOpen] = useState(false);
-  const [settingsData, setSettingsData] = useState<any[]>([
-    { id: "openRouterToken", key: "openRouterToken", value: "" },
-    { id: "assemblyAiToken", key: "assemblyAiToken", value: "" },
-  ]);
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isAddCurlModalOpen, setIsAddCurlModalOpen] = useState(false);
   const [optionsMenu, setOptionsMenu] = useState<Array<string>>(
     OptionMenuUtil.DEFAULT,
@@ -800,22 +793,6 @@ export default function FlowBuilder({
     }
   }, []);
 
-  useEffect(() => {
-    const savedSettings = localStorage.getItem("appSettings");
-    if (savedSettings) {
-      try {
-        const parsed = JSON.parse(savedSettings);
-        setSettingsData(
-          parsed.length > 0
-            ? parsed
-            : [{ id: "openRouterToken", key: "openRouterToken", value: "" }],
-        );
-      } catch (error) {
-        console.error("Error loading settings:", error);
-      }
-    }
-  }, []);
-
   return (
     <div className="relative h-full">
       <ReactFlowProvider>
@@ -855,14 +832,6 @@ export default function FlowBuilder({
               <Button size="sm" variant="outline" onClick={pasteFlow}>
                 <ClipboardPaste className="mr-2 h-4 w-4" />
                 Paste Flow
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setIsSettingsModalOpen(true)}
-              >
-                <Settings className="mr-2 h-4 w-4" />
-                Settings
               </Button>
               <Button
                 size="sm"
@@ -968,15 +937,6 @@ export default function FlowBuilder({
           logs={logs}
           isLoading={isRunningWorkflow}
         />
-        <SettingsModal
-          isOpen={isSettingsModalOpen}
-          onClose={() => setIsSettingsModalOpen(false)}
-          settings={settingsData}
-          onSave={(data) => {
-            setSettingsData(data);
-            localStorage.setItem("appSettings", JSON.stringify(data));
-          }}
-        />
         <AddCurlModal
           isOpen={isAddCurlModalOpen}
           onClose={() => setIsAddCurlModalOpen(false)}
@@ -985,7 +945,6 @@ export default function FlowBuilder({
           }}
         />
       </ReactFlowProvider>
-      <ToastContainer />
     </div>
   );
 }

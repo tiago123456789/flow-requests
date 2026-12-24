@@ -23,7 +23,7 @@ Return:
 1. The application link: https://flow-requests.vercel.app/workflows/list
 2. The local backend endpoint.
 3. The API key.
-4. Brief instructions for Actions → Configure remote → Save.
+4. Brief instructions for clicking the floating settings button (bottom-right corner) → Save.
 5. Whether the health check passed.
 
 Perform the setup, rather than only describing the steps. If your environment cannot execute commands, clearly explain the limitation and provide the commands I need to run.`;
@@ -931,9 +931,9 @@ npm publish --access public`}</pre>
             <h3 className="text-xl font-semibold mt-6 mb-3">Configure the remote in the app</h3>
             <ol className="space-y-3 list-decimal list-outside pl-5 text-muted-foreground leading-7">
               <li>
-                On the{" "}
-                <Link href="/workflows/list" className="underline text-primary">Flows</Link>{" "}
-                page, click <strong>Configure remote</strong>.
+                On any page, click the floating <strong>settings button</strong> in
+                the bottom-right corner. It shows a red warning while the remote is
+                not configured.
               </li>
               <li>
                 Enter the Render service URL and your{" "}
