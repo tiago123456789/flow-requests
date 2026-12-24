@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import { useEffect, useState } from "react";
 import { FormConfig } from "@/types/form-builder"
 
@@ -123,7 +123,6 @@ const FormPage = () => {
   if (submitted) {
     return (
       <div className="container mx-auto max-w-lg mt-20">
-        <ToastContainer />
         <div className="rounded-lg border border-green-200 bg-green-50 p-6 text-center">
           <h1 className="text-2xl font-bold text-green-800">
             Form submitted!
@@ -138,7 +137,6 @@ const FormPage = () => {
 
   return (
     <div className="container mx-auto max-w-lg mt-10 mb-10">
-      <ToastContainer />
       <div className="border rounded-lg p-6 shadow-sm">
         <h1 className="text-2xl font-bold mb-6">{config.title}</h1>
         <form onSubmit={handleSubmit} className="space-y-5">

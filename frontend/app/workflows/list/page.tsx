@@ -9,7 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import FlowLogsHistoryModal from "@/components/flow-logs-history-modal";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import useWorkflow from "@/hooks/useWorkflow";
 import {
   DropdownMenu,
@@ -27,7 +27,7 @@ import WorkflowRowActions, {
 import useRemoteFlows, {
   REMOTE_NOT_CONFIGURED_ERROR,
 } from "@/hooks/useRemoteFlows";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import {
   Dialog,
   DialogContent,
@@ -40,7 +40,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import useCustomNode from "@/hooks/useCustomPlugin";
 import FormBuilderModal from "@/components/form-builder-modal";
-import ConfigureRemoteModal from "@/components/configure-remote-modal";
 import ListMcpsModal from "@/components/list-mcps-modal";
 import CreateMcpToolModal from "@/components/create-mcp-tool-modal";
 import ScheduleFlowModal from "@/components/schedule-flow-modal";
@@ -50,6 +49,8 @@ import RegisterMcpServerModal from "@/components/register-mcp-server-modal";
 import useRemoteConfig, {
   getRemoteConfig,
   normalizeBaseUrl,
+  openRemoteConfig,
+  useSavedRemoteConfig,
 } from "@/hooks/useRemoteConfig";
 
 const WorkflowsList = () => {
@@ -64,6 +65,7 @@ const WorkflowsList = () => {
   } = useWorkflow();
   const { fetchPackages, packages } = useCustomNode();
   const { load } = useRemoteConfig();
+  const { baseUrl: savedBaseUrl, apiKey: savedApiKey } = useSavedRemoteConfig();
   const router = useRouter();
   const remoteFlows = useRemoteFlows();
   const [activeTab, setActiveTab] = useState<WorkflowSource>("local");
@@ -82,7 +84,6 @@ const WorkflowsList = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [isFormBuilderOpen, setIsFormBuilderOpen] = useState(false);
   const [selectedWorkflowForForm, setSelectedWorkflowForForm] = useState<any>(null);
-  const [isConfigureRemoteOpen, setIsConfigureRemoteOpen] = useState(false);
   const [isListMcpsOpen, setIsListMcpsOpen] = useState(false);
   const [isListScheduledFlowsOpen, setIsListScheduledFlowsOpen] = useState(false);
   const [isListFormsOpen, setIsListFormsOpen] = useState(false);
@@ -233,9 +234,10 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
   }, []);
 
   const { fetchFlows: fetchRemoteFlows } = remoteFlows;
+  // Also reloads when the saved remote connection changes.
   useEffect(() => {
     if (activeTab === "remote") fetchRemoteFlows(1);
-  }, [activeTab, fetchRemoteFlows]);
+  }, [activeTab, fetchRemoteFlows, savedBaseUrl, savedApiKey]);
 
   // Debounced server-side name filter; a new filter always resets to page 1.
   const [nameFilter, setNameFilter] = useState("");
@@ -257,11 +259,6 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
     const query = params.toString();
     router.replace(`/workflows/list${query ? `?${query}` : ""}`);
   };
-
-  const closeConfigureRemote = useCallback(() => {
-    setIsConfigureRemoteOpen(false);
-    if (activeTab === "remote") fetchRemoteFlows(1);
-  }, [activeTab, fetchRemoteFlows]);
 
   const pluginsFor = (workflow: any) => workflow?.plugins ?? packages ?? [];
 
@@ -607,8 +604,7 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
 
 
   return (
-    <div className="container mx-auto space-y-6 p-6">
-      <ToastContainer />
+    <div className="container mx-auto space-y-6 p-6 pb-24">
       <div className="space-y-3">
         <h1 className="text-4xl font-bold">Flows</h1>
         <DropdownMenu dir="ltr" modal={false}>
@@ -633,7 +629,7 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
             <DropdownMenuSeparator />
             <DropdownMenuLabel>Remote</DropdownMenuLabel>
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => setIsConfigureRemoteOpen(true)}>
+              <DropdownMenuItem onClick={openRemoteConfig}>
                 Configure remote
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setIsListScheduledFlowsOpen(true)}>
@@ -689,7 +685,7 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
             <div className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 space-y-3">
               <p>{remoteFlows.error}</p>
               <div className="flex gap-2">
-                <Button size="sm" onClick={() => setIsConfigureRemoteOpen(true)}>
+                <Button size="sm" onClick={openRemoteConfig}>
                   Configure remote
                 </Button>
                 {remoteFlows.error !== REMOTE_NOT_CONFIGURED_ERROR && (
@@ -891,10 +887,6 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
         }}
         workflow={selectedWorkflowForForm}
         packages={pluginsFor(selectedWorkflowForForm)}
-      />
-      <ConfigureRemoteModal
-        isOpen={isConfigureRemoteOpen}
-        onClose={closeConfigureRemote}
       />
       <ListMcpsModal
         isOpen={isListMcpsOpen}

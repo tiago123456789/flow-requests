@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { InfiniteScrollSentinel } from "@/components/infinite-scroll-sentinel";
+import { RemoteNotConfiguredNotice } from "@/components/remote-not-configured-notice";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,12 +10,10 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
-import useRemoteConfig, { normalizeBaseUrl } from "@/hooks/useRemoteConfig";
+import { normalizeBaseUrl, useSavedRemoteConfig } from "@/hooks/useRemoteConfig";
 import { McpFlow, parseMcpFlowSchema } from "@/types/mcp-flow";
 
 const PAGE_SIZE = 20;
@@ -46,7 +45,7 @@ interface ListMcpsModalProps {
 }
 
 const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
-  const { baseUrl, apiKey, setBaseUrl, setApiKey, load } = useRemoteConfig();
+  const { baseUrl, apiKey, isConfigured } = useSavedRemoteConfig();
   const [tools, setTools] = useState<McpFlow[]>([]);
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -55,8 +54,6 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
   // Only the latest request may update the list; older responses are ignored.
   const requestRef = useRef(0);
   const busyRef = useRef(false);
-  // Connection the current list came from; the inputs may be half-edited.
-  const searchedConfigRef = useRef({ baseUrl: "", apiKey: "" });
   const listRef = useRef<HTMLDivElement>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -64,10 +61,9 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
 
   useEffect(() => {
     if (isOpen) {
-      load();
       setHasSearched(false);
     }
-  }, [isOpen, load]);
+  }, [isOpen]);
 
   const handleClose = () => {
     requestRef.current += 1;
@@ -84,10 +80,6 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!baseUrl.trim()) {
-      toast.error("Please enter the endpoint (API URL)");
-      return;
-    }
     if (!window.confirm(`Delete MCP "${name}"?`)) return;
     setDeletingId(id);
     try {
@@ -116,20 +108,14 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
   };
 
   const handleSearch = async () => {
-    if (!baseUrl.trim()) {
-      toast.error("Please enter the endpoint (API URL)");
-      return;
-    }
     const requestId = ++requestRef.current;
-    const config = { baseUrl, apiKey };
     busyRef.current = true;
     setIsSearching(true);
     setIsLoadingMore(false);
     setLoadMoreError(null);
     try {
-      const result = await fetchMcpFlowsPage(config, 1);
+      const result = await fetchMcpFlowsPage({ baseUrl, apiKey }, 1);
       if (requestId !== requestRef.current) return;
-      searchedConfigRef.current = config;
       setTools(result.tools);
       setTotal(result.total);
       setHasMore(result.totalPages > 1);
@@ -162,7 +148,7 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
       // next page past MCPs that were never loaded.
       let page = Math.floor(tools.length / PAGE_SIZE) + 1;
       while (true) {
-        const result = await fetchMcpFlowsPage(searchedConfigRef.current, page);
+        const result = await fetchMcpFlowsPage({ baseUrl, apiKey }, page);
         if (requestId !== requestRef.current) return;
 
         const more = page < result.totalPages;
@@ -200,30 +186,9 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
           <DialogTitle>List MCPS</DialogTitle>
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="list-mcps-endpoint">Endpoint</Label>
-              <Input
-                id="list-mcps-endpoint"
-                type="text"
-                placeholder="https://your-app.onrender.com"
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="list-mcps-api-key">API Key</Label>
-              <Input
-                id="list-mcps-api-key"
-                type="password"
-                placeholder="Enter API key"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-              />
-            </div>
-          </div>
+          <RemoteNotConfiguredNotice />
           <div className="flex items-center gap-3">
-            <Button onClick={handleSearch} disabled={isSearching}>
+            <Button onClick={handleSearch} disabled={isSearching || !isConfigured}>
               {isSearching ? "Searching..." : "Search"}
             </Button>
             {hasSearched && (
@@ -237,8 +202,7 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
             <div ref={listRef} className="pr-3 [overflow-wrap:anywhere]">
               {!hasSearched && tools.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Fill endpoint and api-key, then click Search to list registers
-                  from table mcp-flows.
+                  Click Search to list the registered MCPs.
                 </p>
               ) : tools.length === 0 && !hasMore ? (
                 <p className="text-sm text-muted-foreground">No MCPs found.</p>
