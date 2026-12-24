@@ -2,6 +2,17 @@
 
 A simple, plain-English summary of what's new in Flow Requests, grouped by date and time.
 
+## 2026-12-24
+
+### 11:38
+**Find the tools you need without scrolling through everything.** You can now search your saved tools and the tools you share with an AI assistant by typing part of a tool's name or the name of the server it came from.
+
+- **Search while you pick tools.** When choosing which tools to give to an assistant, type a few letters of a tool's name or its server name and the list narrows down as you type. You don't have to press a button or wait for a full list to load.
+- **Search your registered tools.** The list of tools connected to your server now has a search box too. Type a name and click Search to see only the tools that match, along with how many were found.
+- **See where each tool came from.** Tools that came from another server now show that server's name next to them, so you can tell similar-looking tools apart at a glance.
+- **Keep searching as you browse.** When there are lots of matches, they are still shown a page at a time. Your search stays in place as you move to the next page, and if nothing matches, the app says so clearly.
+- **Let your assistant narrow things down too.** Your AI assistant can now ask for only the tools matching a tool name or server name, so it gets a shorter, more useful list instead of every tool at once.
+
 ## 2026-12-23
 
 ### 23:49
