@@ -70,7 +70,7 @@ The health route does not require an API key. Other HTTP routes and the MCP endp
 
 ```bash
 curl -H 'api-key: replace-with-a-secret-key' \
-  http://localhost:7000/mcp-flows
+  'http://localhost:7000/mcp-flows?page=1&limit=20'
 ```
 
 ## MCP server
@@ -149,7 +149,11 @@ Use the admin `API_KEY` to manage groups and discover the tool inventory:
 ```bash
 # List selectable tools
 curl -H 'api-key: replace-with-a-secret-key' \
-  http://localhost:7000/mcp-tools
+  'http://localhost:7000/mcp-tools?page=1&limit=20&search=flow'
+
+# List the groups, one page at a time
+curl -H 'api-key: replace-with-a-secret-key' \
+  'http://localhost:7000/mcp-groups?page=1&limit=10'
 
 # Create a group and receive its token
 curl -X POST http://localhost:7000/mcp-groups \
@@ -201,12 +205,12 @@ Protected routes require the admin `api-key` header (or an `api-key` query param
 | `POST /scheduled-flows` | Create a UTC cron schedule for a saved flow request. |
 | `GET /scheduled-flows` | List schedules and their flow names. |
 | `DELETE /scheduled-flows/:id` | Delete a scheduled flow by its numeric ID. |
-| `POST /mcp-flows`, `GET /mcp-flows` | Create an MCP flow or list registered MCP flows. |
+| `POST /mcp-flows`, `GET /mcp-flows` | Create an MCP flow or list registered MCP flows, newest first (paginated with `page` and `limit`, default 20, max 100). |
 | `GET`, `PUT`, `DELETE /mcp-flows/:id` | Inspect, update, or delete an MCP flow by ID. |
 | `POST /mcp-flows/refresh` | Synchronize registered MCP tools with the database. |
 | `POST /mcp-servers/import-tools` | Import the tools of a third-party MCP server (HTTP or stdio config) into the MCP flow registry. |
-| `GET /mcp-tools` | List built-in and dynamic tools available for MCP groups. |
-| `GET`, `POST /mcp-groups` | List MCP groups or create one with selected tools. |
+| `GET /mcp-tools` | List built-in and dynamic tools available for MCP groups, ordered by name. Paginated with `page` and `limit` (default 20, max 100); `search` filters by tool or server name. |
+| `GET`, `POST /mcp-groups` | List MCP groups, newest first (paginated with `page` and `limit`, default 10, max 100), or create one with selected tools. |
 | `GET`, `PUT`, `DELETE /mcp-groups/:id` | Inspect, update, or delete an MCP group by ID. |
 | `POST /mcp-groups/:id/reset-token` | Replace the group token and return the new one. |
 | `POST /mcp-groups/:id/duplicate` | Create a new group (body `{ "name" }`) with the same tools as `:id` and return it with its new token. |

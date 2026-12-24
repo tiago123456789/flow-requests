@@ -129,6 +129,24 @@ export async function listAvailableMcpTools(): Promise<AvailableMcpTool[]> {
   return tools;
 }
 
+/** Built-in and dynamic tools merged, ordered by name and paginated. */
+export async function getAvailableMcpToolsPage(
+  page: number,
+  limit: number,
+  search = "",
+): Promise<{ tools: AvailableMcpTool[]; total: number }> {
+  const term = search.trim().toLowerCase();
+  const tools = (await listAvailableMcpTools())
+    .filter((tool) =>
+      !term ||
+      tool.name.toLowerCase().includes(term) ||
+      (tool.server_name?.toLowerCase().includes(term) ?? false)
+    )
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const offset = (page - 1) * limit;
+  return { tools: tools.slice(offset, offset + limit), total: tools.length };
+}
+
 async function attachTools(
   groups: Array<Omit<McpGroup, "tools">>,
 ): Promise<McpGroup[]> {
@@ -157,6 +175,26 @@ export async function listMcpGroups(): Promise<McpGroupView[]> {
     .select("id", "name", "jwt_token", "created_at", "updated_at")
     .orderBy("created_at", "desc");
   return (await attachTools(groups)).map(toMcpGroupView);
+}
+
+export async function getMcpGroupsPage(
+  page: number,
+  limit: number,
+): Promise<{ groups: McpGroupView[]; total: number }> {
+  const db = getDb();
+  const [countResult, rows] = await Promise.all([
+    db("mcp_groups").count<{ count: string }[]>("id as count").first(),
+    db("mcp_groups")
+      .select("id", "name", "jwt_token", "created_at", "updated_at")
+      .orderBy("created_at", "desc")
+      .orderBy("id", "desc")
+      .offset((page - 1) * limit)
+      .limit(limit),
+  ]);
+  return {
+    groups: (await attachTools(rows)).map(toMcpGroupView),
+    total: Number(countResult?.count ?? 0),
+  };
 }
 
 export async function getMcpGroup(id: string): Promise<McpGroup | null> {

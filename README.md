@@ -289,9 +289,13 @@ or as the `api-key` header. For example, in OpenCode choose **Remote** during `o
 Group management routes require the admin `API_KEY`; group tokens are accepted only by the `/mcp` endpoint.
 
 ```bash
-# List the built-in and dynamic tools available to groups
+# List the built-in and dynamic tools available to groups (paginated; search is optional)
 curl -H 'api-key: replace-with-a-secret-key' \
-  http://localhost:7000/mcp-tools
+  'http://localhost:7000/mcp-tools?page=1&limit=20&search=flow'
+
+# List the groups, one page at a time
+curl -H 'api-key: replace-with-a-secret-key' \
+  'http://localhost:7000/mcp-groups?page=1&limit=10'
 
 # Create a group and receive its token
 curl -X POST http://localhost:7000/mcp-groups \
