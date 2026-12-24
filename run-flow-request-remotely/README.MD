@@ -21,6 +21,7 @@ Set these environment variables when starting the container:
 | `ENCRYPT_KEY` | Required 32-byte AES-256 key encoded as 64 hexadecimal characters. Encrypts saved flow data and environment values at rest. Keep this key stable and private; losing or changing it makes encrypted flows unreadable. |
 | `QUEUE_DB_URL` | Optional PostgreSQL connection URL used by BullMQ for scheduler and scheduled-flow queues. Set it to enable scheduled-flow processing; it may point to the same database as `DB_URL`. |
 | `WEBHOOK_MODE` | Set to `true` to enable the webhook execution route. Defaults to `false`. |
+| `BACKEND_APPLICATION_BASE_URL` | Optional public base URL of this backend, for example `https://api.example.com`. When set, the `get_form_flows` MCP tool returns full form URLs in `render_url`; otherwise it returns relative paths. |
 
 The `.env` file is excluded from the Docker build context. Provide configuration to the running container rather than relying on a local `.env` file.
 
@@ -53,6 +54,7 @@ docker run --rm \
   -e ENCRYPT_KEY='replace-with-the-64-character-hex-key' \
   -e DB_URL='postgres://user:password@host:5432/database' \
   -e WEBHOOK_MODE='false' \
+  -e BACKEND_APPLICATION_BASE_URL='http://localhost:7000' \
   flow-requests-remote:local
 ```
 
@@ -141,7 +143,7 @@ Each MCP flow registered in the database is exposed as a dynamic MCP tool. Its n
 
 MCP groups let you give an AI client a filtered view of the server. Each group selects a subset of the available built-in and dynamic tools and receives its own `mg_...` JWT API key.
 
-The form management tools (`get_form_flows`, `create_form_flow`, and `delete_form_flow`) are available to admin MCP clients. To expose them to a group token, include the desired tool names when creating or updating the group's allowed tools. A form is created with `create_form_flow` by passing `data` (`title`, `buttonText`, and `inputs`) and `flowId` (the UUID of an existing saved flow request); `description` is optional. Its returned `render_url` is relative to the runner base URL. Form submissions use the same validation and execution path as the public `POST /forms-submit/:formId` route.
+The form management tools (`get_form_flows`, `create_form_flow`, and `delete_form_flow`) are available to admin MCP clients. To expose them to a group token, include the desired tool names when creating or updating the group's allowed tools. A form is created with `create_form_flow` by passing `data` (`title`, `buttonText`, and `inputs`) and `flowId` (the UUID of an existing saved flow request); `description` is optional. Its returned `render_url` is relative to the runner base URL. `get_form_flows` returns a full `render_url` when `BACKEND_APPLICATION_BASE_URL` is set, and a relative path otherwise. Form submissions use the same validation and execution path as the public `POST /forms-submit/:formId` route.
 
 The scheduled-flow tools (`get_scheduled_flows`, `create_scheduled_flow`, and `delete_scheduled_flow`) are also available to admin MCP clients and can be granted to MCP groups. Cron expressions are evaluated in UTC using the same cron parser as the scheduling HTTP API. The `id` used by `delete_scheduled_flow` is the schedule's database ID, not an individual queued execution ID.
 
