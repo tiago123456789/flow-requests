@@ -1,6 +1,7 @@
 import getFlowsCreated from "./get-flows-created.tool.ts";
 import getWebhooks from "./get-webhooks.tool.ts";
 import runFlowRequest from "./run-flow-request.tool.ts";
+import runUnsavedFlow from "./run-unsaved-flow.tool.ts";
 import saveFlowRequest from "./save-flow-request.tool.ts";
 import saveFlowRequestAsTool from "./save-flow-request-as-tool.tool.ts";
 import updateFlowRequestAsTool from "./update-flow-request-as-tool.tool.ts";
@@ -36,6 +37,7 @@ const toolRegistrars = new Map<string, ToolRegistrar>([
   ["get_flow_created", getFlowsCreated],
   ["get_webhooks", getWebhooks],
   ["run_flow_request", runFlowRequest],
+  ["run_unsaved_flow", runUnsavedFlow],
   ["save_flow_request", saveFlowRequest],
   ["save_flow_request_as_tool", saveFlowRequestAsTool],
   ["update_flow_request_as_tool", updateFlowRequestAsTool],

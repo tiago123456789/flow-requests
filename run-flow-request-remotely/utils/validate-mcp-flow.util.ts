@@ -5,6 +5,7 @@ import {
 
 export const STATIC_TOOL_NAMES = [
   "run_flow_request",
+  "run_unsaved_flow",
   "get_flow_created",
   "get_webhooks",
   "refresh_mcp_tools",
