@@ -916,6 +916,14 @@ npm publish --access public`}</pre>
                     connection string for the scheduler and queue workers. If unset,
                     scheduled-flow processing is disabled.
                   </li>
+                  <li>
+                    <code className="bg-muted px-1 rounded text-sm">BACKEND_APPLICATION_BASE_URL</code>{" "}
+                    (optional) — public URL of this service, for example{" "}
+                    <code className="bg-muted px-1 rounded text-sm">https://your-app.onrender.com</code>.
+                    When set, the{" "}
+                    <code className="bg-muted px-1 rounded text-sm">get_form_flows</code> MCP tool
+                    returns full form URLs instead of relative paths.
+                  </li>
                 </ul>
               </li>
               <li>Click <strong>Deploy Web Service</strong>.</li>

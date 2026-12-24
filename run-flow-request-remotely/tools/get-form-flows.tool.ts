@@ -1,5 +1,6 @@
 import type { McpServer } from "npm:@modelcontextprotocol/sdk/server/mcp.js";
 import { getDb } from "../db/knex.ts";
+import { buildFormRenderUrl } from "../utils/form-url.util.ts";
 
 export default function (mcpServer: McpServer, createLoggedTool: any) {
   return mcpServer.tool(
@@ -28,7 +29,7 @@ export default function (mcpServer: McpServer, createLoggedTool: any) {
           type: "text" as const,
           text: JSON.stringify(forms.map((form: Record<string, any>) => ({
             ...form,
-            render_url: `/forms-render/${form.id}`,
+            render_url: buildFormRenderUrl(form.id),
           }))),
         }],
       };
