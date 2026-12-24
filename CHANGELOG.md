@@ -4,6 +4,14 @@ A simple, plain-English summary of what's new in Flow Requests, grouped by date 
 
 ## 2026-12-24
 
+### 14:37
+**Try a task before you save it.** Your AI assistant can now test a task for you to make sure it works, before you add it to your saved tasks.
+
+- **Check your work as you go.** When your assistant puts a task together, it can run it right away without saving it, so you can catch problems early.
+- **See what worked and what didn't.** You get a clear success or failure answer, which steps failed (if any), and a step-by-step report of what happened.
+- **Try it with sample details.** You can give it sample input, as if someone had just sent a request, to see how the task handles it.
+- **Know that it really runs.** A test can have real effects, such as visiting websites or sending messages, so check first if your task does something outside the app.
+
 ### 11:38
 **Find the tools you need without scrolling through everything.** You can now search your saved tools and the tools you share with an AI assistant by typing part of a tool's name or the name of the server it came from.
 
