@@ -4,6 +4,7 @@ import PackageUtil from "./package.util.ts";
 import {
   buildErrorLog,
   buildLogs,
+  type LogEntry,
   saveFlowLogs,
 } from "./flow-logs.util.ts";
 import prometheusMetricsUtil from "./prometheus-metrics.util.ts";
@@ -20,6 +21,7 @@ export async function run(
   flow: { [key: string]: any },
   flowRequestId: string | null = null,
   flowName: string | null = null,
+  onLogs?: (logs: LogEntry[]) => void,
 ) {
   const requestData = { headers, body, query };
   console.log("Received request data:", requestData);
@@ -88,6 +90,7 @@ export async function run(
     if (executionError) {
       logs.push(buildErrorLog(requestData, executionError));
     }
+    onLogs?.(logs);
 
     try {
       await saveFlowLogs(logs, flowRequestId);

@@ -108,6 +108,7 @@ Once connected, OpenCode can use the remote runner's built-in tools and any dyna
 | `get_flow_created` | Returns the saved flow-request records. |
 | `get_webhooks` | Returns the stored flow-request records exposed by the webhook listing tool. |
 | `run_flow_request` | Runs a saved flow request by ID using the provided input body. |
+| `run_unsaved_flow` | Runs a flow from its JSON (`flow`: the JSON copied from the flow builder, plus optional `plugins`; optional `body`: JSON request body that simulates an HTTP trigger, read in the flow as `{{this.state.request.body.<field>}}`) without saving it. Returns `success`, `failedSteps`, the flow, and the logs of each step. Side effects such as HTTP requests really happen. |
 | `save_flow_request` | Saves a flow request, or updates the existing request with the same name. |
 | `save_flow_request_as_tool` | Creates a flow request and registers it as a dynamic MCP tool with a name, description, and input schema. |
 | `update_flow_request_as_tool` | Updates a saved flow request and syncs its associated dynamic MCP tool. |

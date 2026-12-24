@@ -58,6 +58,8 @@ Before generating a flow, ask the user: **“Will you run this flow in the Flow 
 
 The browser paste handler expects `name`, `envData`, and `originalWorkflow` at the root. Do not wrap this payload in `data`, add a saved-flow `id`, or include a root-level compiled execution list (`nodes` / `data.nodes`). Put the complete visual graph for the requested flow in `originalWorkflow.nodes` and `originalWorkflow.edges`. When the user saves or tests the pasted flow, the browser compiles that graph into execution nodes. Use the requested flow's actual name, settings, IDs, and expressions rather than copying the example values.
 
+If the Flow Requests MCP server is connected, this payload can be tested before saving: pass it as `flow` to `run_unsaved_flow` (add a `plugins` array when it uses plugin nodes). The response has `success`, `failedSteps`, and the `logs` of each step. The flow really runs, so confirm with the user first when it has side effects.
+
 ---
 
 ## 2. Saved/export flow object (not the browser clipboard payload)

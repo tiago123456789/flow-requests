@@ -26,6 +26,7 @@ import { McpFlowSchemaEntry } from "@/types/mcp-flow";
 const MCP_NAME_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
 const STATIC_TOOL_NAMES = [
   "run_flow_request",
+  "run_unsaved_flow",
   "get_flow_created",
   "get_webhooks",
   "refresh_mcp_tools",
