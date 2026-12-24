@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { InfiniteScrollSentinel } from "@/components/infinite-scroll-sentinel";
 import { RemoteNotConfiguredNotice } from "@/components/remote-not-configured-notice";
 import { Button } from "@/components/ui/button";
@@ -10,8 +10,9 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Trash2 } from "lucide-react";
+import { Search, Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { normalizeBaseUrl, useSavedRemoteConfig } from "@/hooks/useRemoteConfig";
 import { McpFlow, parseMcpFlowSchema } from "@/types/mcp-flow";
@@ -20,10 +21,16 @@ const PAGE_SIZE = 20;
 
 async function fetchMcpFlowsPage(
   { baseUrl, apiKey }: { baseUrl: string; apiKey: string },
-  page: number
+  page: number,
+  search: string
 ): Promise<{ tools: McpFlow[]; total: number; totalPages: number }> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(PAGE_SIZE),
+  });
+  if (search) params.set("search", search);
   const response = await fetch(
-    `${normalizeBaseUrl(baseUrl)}/mcp-flows?page=${page}&limit=${PAGE_SIZE}`,
+    `${normalizeBaseUrl(baseUrl)}/mcp-flows?${params}`,
     { headers: { "Content-Type": "application/json", "api-key": apiKey } }
   );
   if (!response.ok) {
@@ -48,6 +55,9 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
   const { baseUrl, apiKey, isConfigured } = useSavedRemoteConfig();
   const [tools, setTools] = useState<McpFlow[]>([]);
   const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState("");
+  // The term behind the displayed results, which the next pages must reuse.
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [hasMore, setHasMore] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
@@ -70,6 +80,8 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
     busyRef.current = false;
     setTools([]);
     setTotal(0);
+    setSearch("");
+    setAppliedSearch("");
     setHasMore(false);
     setIsLoadingMore(false);
     setLoadMoreError(null);
@@ -107,16 +119,20 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
     }
   };
 
-  const handleSearch = async () => {
+  const handleSearch = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSearching || !isConfigured) return;
+    const term = search.trim();
     const requestId = ++requestRef.current;
     busyRef.current = true;
     setIsSearching(true);
     setIsLoadingMore(false);
     setLoadMoreError(null);
     try {
-      const result = await fetchMcpFlowsPage({ baseUrl, apiKey }, 1);
+      const result = await fetchMcpFlowsPage({ baseUrl, apiKey }, 1, term);
       if (requestId !== requestRef.current) return;
       setTools(result.tools);
+      setAppliedSearch(term);
       setTotal(result.total);
       setHasMore(result.totalPages > 1);
       setHasSearched(true);
@@ -148,7 +164,11 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
       // next page past MCPs that were never loaded.
       let page = Math.floor(tools.length / PAGE_SIZE) + 1;
       while (true) {
-        const result = await fetchMcpFlowsPage({ baseUrl, apiKey }, page);
+        const result = await fetchMcpFlowsPage(
+          { baseUrl, apiKey },
+          page,
+          appliedSearch
+        );
         if (requestId !== requestRef.current) return;
 
         const more = page < result.totalPages;
@@ -187,8 +207,19 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4">
           <RemoteNotConfiguredNotice />
-          <div className="flex items-center gap-3">
-            <Button onClick={handleSearch} disabled={isSearching || !isConfigured}>
+          <form onSubmit={handleSearch} className="flex items-center gap-3">
+            <div className="relative min-w-0 flex-1 sm:max-w-md">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                type="search"
+                aria-label="Search by tool or server name"
+                placeholder="Search by tool or server name"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+            <Button type="submit" disabled={isSearching || !isConfigured}>
               {isSearching ? "Searching..." : "Search"}
             </Button>
             {hasSearched && (
@@ -196,7 +227,7 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
                 {tools.length} of {total}
               </span>
             )}
-          </div>
+          </form>
 
           <ScrollArea className="min-h-0 flex-1">
             <div ref={listRef} className="pr-3 [overflow-wrap:anywhere]">
@@ -205,7 +236,11 @@ const ListMcpsModal = ({ isOpen, onClose }: ListMcpsModalProps) => {
                   Click Search to list the registered MCPs.
                 </p>
               ) : tools.length === 0 && !hasMore ? (
-                <p className="text-sm text-muted-foreground">No MCPs found.</p>
+                <p className="text-sm text-muted-foreground">
+                  {appliedSearch
+                    ? `No MCPs found for "${appliedSearch}".`
+                    : "No MCPs found."}
+                </p>
               ) : (
                 <div className="space-y-3">
                   {tools.map((tool) => {

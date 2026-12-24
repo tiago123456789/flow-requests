@@ -835,10 +835,25 @@ app.get("/mcp-flows", async (c) => {
   if (unauthorized) return unauthorized;
 
   const { page, limit } = parsePagination(c, 20);
+  // `search` matches the tool name or the server name.
+  const search = (c.req.query("search") ?? "").trim();
+  // Escape LIKE wildcards so the term matches literally (Postgres escape char is `\`).
+  const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
   const db = getDb();
+  const baseQuery = () => {
+    const query = db("mcp_flows");
+    if (search) {
+      query.where((builder: any) =>
+        builder
+          .whereILike("mcp_flows.name", pattern)
+          .orWhereILike("mcp_flows.server_name", pattern)
+      );
+    }
+    return query;
+  };
   const [countResult, rows] = await Promise.all([
-    db("mcp_flows").count<{ count: string }[]>("id as count").first(),
-    db("mcp_flows")
+    baseQuery().count<{ count: string }[]>("mcp_flows.id as count").first(),
+    baseQuery()
       .select(
         "mcp_flows.*",
         "flow_requests.name as flow_name",

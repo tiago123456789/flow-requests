@@ -205,7 +205,7 @@ Protected routes require the admin `api-key` header (or an `api-key` query param
 | `POST /scheduled-flows` | Create a UTC cron schedule for a saved flow request. |
 | `GET /scheduled-flows` | List schedules and their flow names. |
 | `DELETE /scheduled-flows/:id` | Delete a scheduled flow by its numeric ID. |
-| `POST /mcp-flows`, `GET /mcp-flows` | Create an MCP flow or list registered MCP flows, newest first (paginated with `page` and `limit`, default 20, max 100). |
+| `POST /mcp-flows`, `GET /mcp-flows` | Create an MCP flow or list registered MCP flows, newest first (paginated with `page` and `limit`, default 20, max 100; `search` filters by tool or server name). |
 | `GET`, `PUT`, `DELETE /mcp-flows/:id` | Inspect, update, or delete an MCP flow by ID. |
 | `POST /mcp-flows/refresh` | Synchronize registered MCP tools with the database. |
 | `POST /mcp-servers/import-tools` | Import the tools of a third-party MCP server (HTTP or stdio config) into the MCP flow registry. |
