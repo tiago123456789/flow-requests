@@ -4,6 +4,14 @@ A simple, plain-English summary of what's new in Flow Requests, grouped by date 
 
 ## 2026-12-24
 
+### 17:53
+**Open the forms you saved online with the right link.** When you look at the forms saved on your own server, each one now shows a link that actually takes you to that form.
+
+- **Get a link that works.** The link now includes your server's web address, so it opens the right form even if your server lives at a custom address.
+- **Copy or open a form in one click.** Every form in the list has a button to copy its link and a button to open it right away.
+- **See the link itself.** The full address is shown under each form, so you can check it or share it with someone.
+- **Your AI assistant gets the right link too.** When your assistant lists your saved forms, it now receives the correct link for each one.
+
 ### 14:37
 **Try a task before you save it.** Your AI assistant can now test a task for you to make sure it works, before you add it to your saved tasks.
 
