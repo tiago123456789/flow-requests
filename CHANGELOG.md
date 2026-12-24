@@ -1,35 +1,32 @@
 # Changelog
 
-A simple, plain-English summary of what’s new in Flow Requests, grouped by date and time.
+A simple, plain-English summary of what's new in Flow Requests, grouped by date and time.
 
 ## 2026-12-23
 
 ### 23:49
+**Connect your saved tasks to your AI assistant in a few clicks.** When you group tasks for an assistant, the app prepares the setup steps for you, so you don't have to figure out the tricky parts yourself.
 
-**Now you can connect your saved tasks to your AI assistant in just a few clicks.** When you put together a group of tasks for an assistant, the app prepares the exact setup steps for you, so you don't have to figure out the tricky details yourself.
-
-- **Pick your AI assistant.** Choose Claude Code, OpenCode, Codex, or Gemini CLI, and the app shows the setup made for that assistant.
+- **Pick your AI assistant.** Choose Claude Code, OpenCode, Codex, or Gemini CLI, and the app shows the right setup for that choice.
 - **Copy one ready-made line.** Copy a single line, paste it where you normally type commands on your computer, and press Enter to connect your tasks.
-- **Or add the settings by hand.** If you'd rather do it yourself, copy the short setup text and put it in the file the app points you to.
-- **Your own private key is already filled in.** The setup uses your group's private key, so your assistant can only use the tasks you chose to share and nothing else.
-- **Nothing can be copied by mistake.** The copy buttons only turn on once your server address and group key are in place, so you never copy an unfinished setup.
+- **Or add the settings by hand.** If you'd rather do it yourself, copy the short setup text and place it in the file the app points you to.
+- **Your private key is filled in for you.** The setup uses your group's private key, so your assistant can only use the tasks you chose to share.
+- **No half-finished copies.** The copy buttons only turn on when your server address and group key are ready, so you can't copy an incomplete setup by accident.
 
 ### 23:33
+**Manage tasks saved on your own server right from the app.** They now work just like tasks saved in your browser, so you don't have to start over or keep track of them somewhere else.
 
-**Now you can take care of tasks saved on your own server right from the app.** They work just like the tasks saved in your browser, so you no longer need to start over or keep track of them somewhere else.
-
-- **Edit a task you saved online.** Open it in the visual builder, move or change its steps, and save your changes back to the very same task instead of making a new one.
-- **Find all your online tasks in one place.** A new "Remote Flows" tab shows them along with any forms, schedules, and assistant tools attached to each one. You can search by name and flip through them page by page.
-- **Rename, copy, or delete a task.** Give a task a new name, make a copy to experiment with, or delete it after a quick confirmation. Deleting a task also cleans up its forms, schedules, and assistant tools for you.
-- **Turn off just one extra feature.** Remove a task's form, its schedule, or its assistant tools on their own, without deleting the task itself.
-- **Connect once and stay connected.** Enter your server address and access key under "Configure remote" once, and the app remembers them whenever you need them.
-- **Look back at past runs.** Browse the history of what happened when your online tasks ran, page by page, to see how things went.
-- **Keep your server up to date.** These options need the newest version of the free server; if they aren't available yet, update it and they'll appear.
+- **Edit a task saved online.** Open it in the visual builder, change its steps, and save your updates to the same task.
+- **See all your online tasks in one place.** A new "Remote Flows" tab shows them along with any forms, schedules, and assistant tools attached to each one. You can search by name and browse page by page.
+- **Rename, copy, or delete a task.** Give a task a new name, make a copy to try changes safely, or delete it after a quick confirmation. When you delete a task, its forms, schedules, and assistant tools are cleaned up too.
+- **Turn off just one extra feature.** Remove a task's form, its schedule, or its assistant tools without deleting the task itself.
+- **Connect once and stay connected.** Enter your server address and access key under "Configure remote" once, and the app remembers them for next time.
+- **Look back at past runs.** Browse the history of what happened when your online tasks ran, page by page.
+- **Keep your server up to date.** These options need the newest version of the free server. If you don't see them yet, update your server and they will appear.
 
 ## 2026-12-20
 
 ### 13:09
-
 **Flow Requests is here!** It helps you automate repetitive things you do online by putting steps together like building blocks. No coding needed.
 
 - **Build tasks visually.** Drag and drop steps onto a canvas and connect them. Your task can visit a website, make decisions, repeat actions for a list of items, and more.
@@ -47,4 +44,4 @@ A simple, plain-English summary of what’s new in Flow Requests, grouped by dat
 - **Your data stays yours.** Nothing is kept on our servers, and tasks saved on your own server are protected.
 - **Know how things are going.** Easy-to-read charts show how often your tasks run, how fast they are, and how often they succeed.
 - **AI that knows the ropes.** Built-in guides help AI assistants create tasks, plugins, and forms for you correctly the first time.
-- **Always up to date.** This changelog updates itself, so you’ll always know what’s new in plain language.
+- **Always up to date.** This changelog updates itself, so you'll always know what's new in plain language.
