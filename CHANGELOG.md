@@ -4,6 +4,15 @@ A simple, plain-English summary of what's new, grouped by date and time.
 
 ## 2026-12-25
 
+### 19:32 — Install ready-made plugins with one click
+Adding a plugin from the catalog no longer means copying links and filling in forms by hand.
+
+- **Install in one click.** Open "Available plugins" on the install page and click "Install" beside any plugin to add it right away.
+- **Know what's already there.** Plugins you have added show "Installed" so you can't add the same one twice, and the button says "Installing..." while it's being added.
+- **Check before you install.** "View details" is still next to each plugin if you want plain-English instructions on what it does and how to set it up.
+- **Manual setup still works.** If you'd rather add a plugin yourself, the step-by-step guide is still there — you just don't need it for catalog plugins anymore.
+- **Try again if a download fails.** If a plugin doesn't load on the first try, retrying now downloads it fresh instead of getting stuck.
+
 ### 14:36 — A whole shelf of ready-made steps for your favorite apps
 We looked at the 100 most popular building blocks from n8n, another well-known automation tool, and built 78 brand-new ones for Flow Requests. You can now connect your tasks to many more apps without building anything from scratch.
 
