@@ -46,9 +46,9 @@ function useCustomNode() {
       } as CustomPackage);
       toast.success("Plugin installed successfully");
       setPackageName("");
-      fetchPackages();
+      await fetchPackages();
     } catch (error: any) {
-      toast.error(error.response?.data?.error || "Failed to install package");
+      toast.error(error?.response?.data?.error || "Failed to install package");
     } finally {
       setLoading(false);
     }

@@ -53,6 +53,8 @@ class PackageUtil {
           resolve({});
         };
         script.onerror = () => {
+          // Drop the failed tag so a retry downloads the bundle again.
+          script.remove();
           console.error(`Error loading ${customPackage.libraryName}.`);
           reject();
         };

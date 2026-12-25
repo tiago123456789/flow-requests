@@ -25,6 +25,9 @@ interface AvailablePlugin {
 interface AvailablePluginsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  installedLibraryNames: string[];
+  installing: boolean;
+  onInstall: (url: string, libraryName: string) => Promise<void>;
 }
 
 function getMarkdownLink(value: string) {
@@ -67,6 +70,9 @@ function parsePluginCatalog(markdown: string): AvailablePlugin[] {
 export default function AvailablePluginsDialog({
   open,
   onOpenChange,
+  installedLibraryNames,
+  installing,
+  onInstall,
 }: AvailablePluginsDialogProps) {
   const [plugins, setPlugins] = useState<AvailablePlugin[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
@@ -75,6 +81,7 @@ export default function AvailablePluginsDialog({
   const [skillMarkdown, setSkillMarkdown] = useState("");
   const [skillLoading, setSkillLoading] = useState(false);
   const [skillError, setSkillError] = useState<string | null>(null);
+  const [installingLibraryName, setInstallingLibraryName] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -139,6 +146,23 @@ export default function AvailablePluginsDialog({
 
     return () => controller.abort();
   }, [open, selectedPlugin]);
+
+  const handleInstall = async (plugin: AvailablePlugin) => {
+    if (!plugin.bundleUrl) return;
+
+    setInstallingLibraryName(plugin.libraryName);
+    try {
+      await onInstall(plugin.bundleUrl, plugin.libraryName);
+    } finally {
+      setInstallingLibraryName(null);
+    }
+  };
+
+  const getInstallLabel = (plugin: AvailablePlugin) => {
+    if (installingLibraryName === plugin.libraryName) return "Installing...";
+    if (installedLibraryNames.includes(plugin.libraryName)) return "Installed";
+    return "Install";
+  };
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
@@ -211,7 +235,7 @@ export default function AvailablePluginsDialog({
                       <th className="break-words border-b p-2">Library name</th>
                       <th className="break-words border-b p-2">Bundle</th>
                       <th className="break-words border-b p-2">skill.md</th>
-                      <th className="break-words border-b p-2">Details</th>
+                      <th className="break-words border-b p-2">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -252,15 +276,29 @@ export default function AvailablePluginsDialog({
                           )}
                         </td>
                         <td className="break-words border-b p-2">
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={!plugin.skillUrl}
-                            onClick={() => setSelectedPlugin(plugin)}
-                          >
-                            View details
-                          </Button>
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={
+                                !plugin.bundleUrl ||
+                                installing ||
+                                installedLibraryNames.includes(plugin.libraryName)
+                              }
+                              onClick={() => handleInstall(plugin)}
+                            >
+                              {getInstallLabel(plugin)}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={!plugin.skillUrl}
+                              onClick={() => setSelectedPlugin(plugin)}
+                            >
+                              View details
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
