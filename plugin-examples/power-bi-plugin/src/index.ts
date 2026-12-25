@@ -1,0 +1,173 @@
+import { RestPlugin, type RestDefinition } from "./rest-plugin";
+
+const definition: RestDefinition = {
+  name: "PowerBiPlugin",
+  description: "Refresh datasets, run DAX queries, push rows and export reports in Power BI.",
+  aiDescription: "Refresh datasets, run DAX queries, push rows and export reports in Power BI. Select an action, then fill in the settings that belong to it. Use customRequest for endpoints without a dedicated action.",
+  baseUrl: "https://api.powerbi.com/v1.0/myorg",
+  token: {
+    url: "https://login.microsoftonline.com/{tenantId}/oauth2/v2.0/token",
+    bodyType: "form",
+    body: {
+      grant_type: "client_credentials",
+      client_id: "{clientId}",
+      client_secret: "{clientSecret}",
+      scope: "https://analysis.windows.net/powerbi/api/.default",
+    },
+    path: "access_token",
+    header: "Authorization",
+    prefix: "Bearer ",
+  },
+  defaultAction: "refreshDataset",
+  connection: ["tenantId", "clientId", "clientSecret"],
+  requiredConnection: ["tenantId", "clientId", "clientSecret"],
+  fields: {
+    tenantId: { label: "Tenant ID", info: "Microsoft Entra tenant ID." },
+    clientId: { label: "Client ID", info: "Application (client) ID." },
+    clientSecret: { label: "Client secret", info: "Client secret of the application.", secret: true },
+    groupId: { label: "Workspace ID", info: "ID of the workspace." },
+    datasetId: { label: "Dataset ID", info: "ID of the dataset." },
+    additionalFields: {
+      label: "Additional fields (JSON)",
+      info: "Optional JSON object with any other parameters the API accepts for this action.",
+      kind: "json",
+    },
+    daxQuery: {
+      label: "Dax query",
+      info: "DAX query, such as EVALUATE VALUES(Sales[Region]).",
+      kind: "code",
+    },
+    tableName: { label: "Table name", info: "Name of the table." },
+    rows: { label: "Rows (JSON)", info: "JSON array of rows.", kind: "json" },
+    reportId: { label: "Report ID", info: "ID of the report." },
+    exportFormat: {
+      label: "Export format",
+      info: "File format.",
+      kind: "select",
+      options: ["PDF", "PPTX", "PNG"],
+      default: "PDF",
+    },
+    exportId: { label: "Export ID", info: "Export ID returned by Start report export." },
+    dataflowId: { label: "Dataflow ID", info: "ID of the dataflow." },
+    requestMethod: {
+      label: "Request method",
+      info: "HTTP method for the custom request.",
+      kind: "select",
+      options: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      default: "GET",
+    },
+    requestPath: {
+      label: "Request path",
+      info: "Path on the service, starting with a slash, such as /v1/items.",
+    },
+    requestQuery: {
+      label: "Query (JSON)",
+      info: "Optional JSON object of query parameters.",
+      kind: "json",
+    },
+    requestBody: {
+      label: "Body (JSON)",
+      info: "Optional JSON body. Ignored for GET requests.",
+      kind: "json",
+    },
+  },
+  actions: {
+    listWorkspaces: { label: "List workspaces", method: "GET", path: "/groups", fields: [] },
+    listDatasets: {
+      label: "List datasets",
+      method: "GET",
+      path: "/groups/{groupId}/datasets",
+      fields: ["groupId"],
+      required: ["groupId"],
+    },
+    refreshDataset: {
+      label: "Refresh dataset",
+      method: "POST",
+      path: "/groups/{groupId}/datasets/{datasetId}/refreshes",
+      constants: { notifyOption: "NoNotification" },
+      fields: ["groupId", "datasetId", "additionalFields"],
+      required: ["groupId", "datasetId"],
+    },
+    getRefreshes: {
+      label: "Get refresh history",
+      method: "GET",
+      path: "/groups/{groupId}/datasets/{datasetId}/refreshes",
+      fields: ["groupId", "datasetId", "additionalFields"],
+      required: ["groupId", "datasetId"],
+    },
+    executeQuery: {
+      label: "Run DAX query",
+      method: "POST",
+      path: "/groups/{groupId}/datasets/{datasetId}/executeQueries",
+      body: { "queries.0.query": "daxQuery" },
+      constants: { "serializerSettings.includeNulls": true },
+      fields: ["groupId", "datasetId", "daxQuery", "additionalFields"],
+      required: ["groupId", "datasetId", "daxQuery"],
+    },
+    addRows: {
+      label: "Add rows to push table",
+      method: "POST",
+      path: "/groups/{groupId}/datasets/{datasetId}/tables/{tableName}/rows",
+      body: { rows: "rows" },
+      fields: ["groupId", "datasetId", "tableName", "rows"],
+      required: ["groupId", "datasetId", "tableName", "rows"],
+    },
+    listReports: {
+      label: "List reports",
+      method: "GET",
+      path: "/groups/{groupId}/reports",
+      fields: ["groupId"],
+      required: ["groupId"],
+    },
+    exportReport: {
+      label: "Start report export",
+      method: "POST",
+      path: "/groups/{groupId}/reports/{reportId}/ExportTo",
+      body: { format: "exportFormat" },
+      fields: ["groupId", "reportId", "exportFormat", "additionalFields"],
+      required: ["groupId", "reportId", "exportFormat"],
+    },
+    getExport: {
+      label: "Get export status",
+      method: "GET",
+      path: "/groups/{groupId}/reports/{reportId}/exports/{exportId}",
+      fields: ["groupId", "reportId", "exportId"],
+      required: ["groupId", "reportId", "exportId"],
+    },
+    downloadExport: {
+      label: "Download export",
+      method: "GET",
+      path: "/groups/{groupId}/reports/{reportId}/exports/{exportId}/file",
+      fields: ["groupId", "reportId", "exportId"],
+      required: ["groupId", "reportId", "exportId"],
+    },
+    listDashboards: {
+      label: "List dashboards",
+      method: "GET",
+      path: "/groups/{groupId}/dashboards",
+      fields: ["groupId"],
+      required: ["groupId"],
+    },
+    refreshDataflow: {
+      label: "Refresh dataflow",
+      method: "POST",
+      path: "/groups/{groupId}/dataflows/{dataflowId}/refreshes",
+      constants: { notifyOption: "NoNotification" },
+      fields: ["groupId", "dataflowId"],
+      required: ["groupId", "dataflowId"],
+    },
+    customRequest: {
+      label: "Custom API request",
+      method: "",
+      path: "",
+      fields: ["requestMethod", "requestPath", "requestQuery", "requestBody"],
+      required: ["requestMethod", "requestPath"],
+    },
+  },
+};
+
+class PowerBiPlugin extends RestPlugin {
+  protected readonly definition = definition;
+}
+
+export default PowerBiPlugin;

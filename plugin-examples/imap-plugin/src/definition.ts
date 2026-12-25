@@ -1,0 +1,107 @@
+import type { PluginDefinition } from "./action-plugin";
+
+export const definition: PluginDefinition = {
+  name: "ImapPlugin",
+  description: "Read, search, move, flag and delete emails on any IMAP server.",
+  aiDescription: "Read, search, move, flag and delete emails on any IMAP server. Select an action, then fill in the settings that belong to it.",
+  defaultAction: "listEmails",
+  connection: ["host", "port", "user", "password", "secure"],
+  requiredConnection: ["host", "port", "user", "password", "secure"],
+  fields: {
+    host: { label: "IMAP host", info: "IMAP server, such as imap.example.com." },
+    port: { label: "Port", info: "IMAP port.", kind: "number", default: "993" },
+    user: { label: "Username", info: "Mailbox user, usually the email address." },
+    password: { label: "Password", info: "Password or app password.", secret: true },
+    secure: {
+      label: "Use TLS",
+      info: "Whether to connect with TLS. Use false only for STARTTLS on port 143.",
+      kind: "boolean",
+      default: "true",
+    },
+    mailbox: { label: "Mailbox", info: "Mailbox folder.", default: "INBOX" },
+    unseenOnly: {
+      label: "Unseen only",
+      info: "Whether to return only unread emails.",
+      kind: "boolean",
+    },
+    from: { label: "From", info: "Sender address or name to match." },
+    subject: { label: "Subject", info: "Subject text to match." },
+    since: {
+      label: "Since",
+      info: "Only emails received on or after this date, such as 2026-01-31.",
+    },
+    search: {
+      label: "Advanced search (JSON)",
+      info: "Extra imapflow search criteria, such as {\"flagged\":true}.",
+      kind: "json",
+    },
+    limit: {
+      label: "Limit",
+      info: "Maximum number of emails, newest first.",
+      kind: "number",
+      default: "10",
+    },
+    includeBody: {
+      label: "Include body",
+      info: "Whether to also return text, HTML and attachment names.",
+      kind: "boolean",
+      default: "false",
+    },
+    uid: { label: "UID", info: "Unique ID of the email, from List emails.", kind: "number" },
+    destination: { label: "Destination", info: "Target mailbox folder." },
+    flags: { label: "Flags", info: "IMAP flags, such as \\Seen or \\Flagged.", kind: "list" },
+    flagMode: {
+      label: "Flag mode",
+      info: "Whether to add, remove or replace the flags.",
+      kind: "select",
+      options: ["add", "remove", "set"],
+      default: "add",
+    },
+    rawMessage: {
+      label: "Raw message",
+      info: "Complete email in RFC 822 (.eml) format.",
+      kind: "textarea",
+    },
+    mailboxPath: { label: "Mailbox path", info: "Full path of the mailbox." },
+  },
+  actions: {
+    listEmails: {
+      label: "List emails",
+      fields: [
+        "mailbox",
+        "unseenOnly",
+        "from",
+        "subject",
+        "since",
+        "search",
+        "limit",
+        "includeBody",
+      ],
+    },
+    getEmail: { label: "Get email with attachments", fields: ["mailbox", "uid"], required: ["uid"] },
+    moveEmail: {
+      label: "Move email",
+      fields: ["mailbox", "uid", "destination"],
+      required: ["uid", "destination"],
+    },
+    copyEmail: {
+      label: "Copy email",
+      fields: ["mailbox", "uid", "destination"],
+      required: ["uid", "destination"],
+    },
+    setFlags: {
+      label: "Change flags",
+      fields: ["mailbox", "uid", "flags", "flagMode"],
+      required: ["uid", "flags"],
+    },
+    deleteEmail: { label: "Delete email", fields: ["mailbox", "uid"], required: ["uid"] },
+    appendEmail: {
+      label: "Add email to mailbox",
+      fields: ["mailbox", "rawMessage", "flags"],
+      required: ["rawMessage"],
+    },
+    listMailboxes: { label: "List mailboxes", fields: [] },
+    mailboxStatus: { label: "Get mailbox status", fields: ["mailbox"] },
+    createMailbox: { label: "Create mailbox", fields: ["mailboxPath"], required: ["mailboxPath"] },
+  },
+};

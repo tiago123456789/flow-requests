@@ -1,0 +1,7 @@
+{
+  "nodeModulesDir": "auto",
+  "imports": {
+    "core-package-mini-n8n": "npm:core-package-mini-n8n@^1.1.5",
+    "handlebars": "npm:handlebars@^4.7.10"
+  }
+}

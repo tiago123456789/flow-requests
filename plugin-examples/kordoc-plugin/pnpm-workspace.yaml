@@ -1,0 +1,4 @@
+# Install scripts that this plugin does not need. pnpm asks for a decision on each one.
+allowBuilds:
+  "@parcel/watcher": false
+  "onnxruntime-node": false

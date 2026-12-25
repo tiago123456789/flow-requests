@@ -1,0 +1,8 @@
+{
+  "nodeModulesDir": "auto",
+  "imports": {
+    "core-package-mini-n8n": "npm:core-package-mini-n8n@^1.1.5",
+    "imapflow": "npm:imapflow@^1.7.8",
+    "mailparser": "npm:mailparser@^3.7.0"
+  }
+}
