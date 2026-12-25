@@ -35,8 +35,8 @@ GmailSmtpNode
 ```
 
 - npm package: `gmail-smtp-plugin-flow-requests`
-- CDN (browser): https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/dist/bundle.js
-- CDN (server): https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/dist/deno-bundle.js
+- CDN (browser): https://unpkg.com/gmail-smtp-plugin-flow-requests@1.3.0/dist/bundle.js
+- CDN (server): https://unpkg.com/gmail-smtp-plugin-flow-requests@1.3.0/dist/deno-bundle.js
 
 ## Getting an App Password
 
@@ -72,8 +72,9 @@ accounts, so reading needs no extra setup.
 | `bodyType` | select | yes | `text` (Plain text, default) or `html` (HTML). |
 | `text` | textarea | yes (shown when `bodyType` = `text`) | Plain-text body. |
 | `html` | code-editor | yes (shown when `bodyType` = `html`) | HTML body. |
+| `attachments` | json-editor | no | JSON array of `{ filename, content, encoding?, contentType? }`. `content` is plain text unless `encoding` is `base64`. File paths and URLs are not supported. |
 
-The `fromName` to `html` settings only show when `action` = `send`. These only
+The `fromName` to `attachments` settings only show when `action` = `send`. These only
 show when `action` = `read`:
 
 | Setting | Type | Required | Description |

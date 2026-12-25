@@ -1,10 +1,10 @@
 # Skill: Gmail SMTP Plugin
 
 **Name:** GmailSmtpNode
-**Version:** 1.2.0
+**Version:** 1.3.0
 **npm package:** gmail-smtp-plugin-flow-requests
-**CDN (browser):** https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/dist/bundle.js
-**CDN (server):** https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/dist/deno-bundle.js
+**CDN (browser):** https://unpkg.com/gmail-smtp-plugin-flow-requests@1.3.0/dist/bundle.js
+**CDN (server):** https://unpkg.com/gmail-smtp-plugin-flow-requests@1.3.0/dist/deno-bundle.js
 **Library name:** GmailSmtpNode
 
 ---
@@ -60,14 +60,15 @@ Deno). Browsers cannot open SMTP/IMAP connections.
 | `bodyType` | select | yes | `text` | `text` = plain-text body (uses `text`); `html` = HTML body (uses `html`). |
 | `text` | textarea | yes, when `bodyType` = `text` | — | Plain-text body. Supports `{{ }}`. |
 | `html` | code-editor | yes, when `bodyType` = `html` | — | HTML body. Supports `{{ }}`. |
+| `attachments` | json-editor | no | — | JSON array of `{ filename, content, encoding?, contentType? }`. `content` is plain text unless `encoding` is `base64`. File paths and URLs are not supported. Supports `{{ }}`. |
 | `mailbox` | text | no | `INBOX` | (`read` only) Mailbox to read, e.g. `[Gmail]/All Mail`. |
 | `since` | text | no | — | (`read` only) Only emails received on or after this date (`YYYY-MM-DD`). Supports `{{ }}`. |
 | `limit` | number | no | `10` | (`read` only) Maximum number of most recent emails to return. |
 | `deleteMailbox` | text | no | `INBOX` | (`delete` only) Mailbox the UIDs belong to. Must match the mailbox used by `read`. |
 | `uid` | text | yes, when `action` = `delete` | — | (`delete` only) UID(s) to delete, comma-separated. Supports `{{ }}`. |
 
-`fromName`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `bodyType`, `text` and
-`html` apply only to `action` = `send`. `to` and `subject` are required only then.
+`fromName`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `bodyType`, `text`, `html`
+and `attachments` apply only to `action` = `send`. `to` and `subject` are required only then.
 
 ---
 
@@ -104,6 +105,7 @@ Throws before connecting when a required setting is missing:
 - `"You need to provide a subject"`
 - `"You need to provide a text body"` (bodyType `text`)
 - `"You need to provide an HTML body"` (bodyType `html`)
+- `"Invalid 'attachments': ..."` (not a JSON array, or an item without `filename`/`content`)
 
 ### `action` = `read`
 
@@ -261,7 +263,7 @@ Delete the newest email returned by `readGmail`:
 - **Sender address**: always the authenticated `user`; Gmail rewrites other
   `From` addresses unless they are configured "Send mail as" aliases.
 - **Sending limits**: about 500 recipients/day (personal Gmail), 2,000 (Workspace).
-- **No attachments** in this version (neither sent nor returned when reading).
+- **Attachments** can be sent, but are not returned when reading.
 - **Reading does not change emails**: fetching does not mark them as read.
   Only `action` = `delete` changes the mailbox.
 - **UIDs are per mailbox**: always delete from the same mailbox you read from.
