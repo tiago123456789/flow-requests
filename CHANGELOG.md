@@ -2,6 +2,18 @@
 
 A simple, plain-English summary of what's new, grouped by date and time.
 
+## 2026-12-25
+
+### 14:36 — A whole shelf of ready-made steps for your favorite apps
+We looked at the 100 most popular building blocks from n8n, another well-known automation tool, and built 78 brand-new ones for Flow Requests. You can now connect your tasks to many more apps without building anything from scratch.
+
+- **Lots more apps to choose from.** Send and manage WhatsApp, Instagram, and Telegram messages, work with Chatwoot, Kommo, RD Station CRM, and Bitrix24, read and create PDFs and documents, read text from images, search the web, use AI speech and writing tools, browse websites, and much more — over 90 plugins in the catalog now.
+- **Pick what you want to do from a simple list.** Each new step starts with an "Action" choice, such as "send a message" or "read a file". Once you pick one, the step only asks for the details that matter for that action.
+- **Still room for anything else.** Most steps also offer a "custom request" choice, so you can reach a service even if your exact task isn't in the list.
+- **Browse and understand plugins right in the app.** Open "Available plugins" on the install page to see the full catalog, copy a plugin's link and name, and click "View details" for plain-English instructions on what it does and how to set it up.
+- **Works in your browser and on your server.** Each plugin comes in a version for both, so your tasks can run the same way wherever you choose to run them. A few plugins are included as examples to copy and customize rather than install directly.
+- **Checked before you rely on them.** Fourteen of the new plugins were tried with real files, web pages, and servers. The rest were checked with simulated replies and sign-in checks. Steps that need to wait and react to outside events ("triggers") were left out on purpose.
+
 ## 2026-12-24
 
 ### 17:53 — Open saved online forms with the right link
