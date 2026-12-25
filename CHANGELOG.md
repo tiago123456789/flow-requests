@@ -4,6 +4,14 @@ A simple, plain-English summary of what's new, grouped by date and time.
 
 ## 2026-12-25
 
+### 19:45 — Your AI assistant can now find the instructions on its own
+When you ask an AI assistant to help you build a task, set up a form, create your own custom step, or run Flow Requests on your computer, it can now look up the right guide by itself instead of waiting for you to find and paste it.
+
+- **The guides are easy to find.** Your assistant can ask for the list of available guides and get both a short description of each one and a link to read it.
+- **Four guides are ready.** They explain how to put together a new task, make a form that starts a task, build your own ready-made step, and run Flow Requests on your own computer.
+- **The right help for the right job.** Before creating a task, form, or custom step, your assistant picks the matching guide, opens it, and follows it — so things are set up correctly the first time.
+- **Works with the tasks you share.** The guides are available through the same connection your assistant already uses to work with your shared tasks.
+
 ### 19:32 — Install ready-made plugins with one click
 Adding a plugin from the catalog no longer means copying links and filling in forms by hand.
 
