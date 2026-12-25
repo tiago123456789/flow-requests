@@ -1,38 +1,38 @@
-# Changelog
+# What's New in Flow Requests
 
-A simple, plain-English summary of what's new in Flow Requests, grouped by date and time.
+A simple, plain-English summary of what's new, grouped by date and time.
 
 ## 2026-12-24
 
-### 17:53
-**Open the forms you saved online with the right link.** When you look at the forms saved on your own server, each one now shows a link that actually takes you to that form.
+### 17:53 — Open saved online forms with the right link
+When you look at forms saved on your own server, each one now shows a link that takes you to the right form.
 
-- **Get a link that works.** The link now includes your server's web address, so it opens the right form even if your server lives at a custom address.
-- **Copy or open a form in one click.** Every form in the list has a button to copy its link and a button to open it right away.
-- **See the link itself.** The full address is shown under each form, so you can check it or share it with someone.
+- **A link that works.** The link now includes your server's web address, so it opens the correct form even if your server uses a custom address.
+- **Copy or open in one click.** Each form in the list has a button to copy its link and a button to open it right away.
+- **See the full address.** The full link is shown under each form, so you can check it or share it with someone.
 - **Your AI assistant gets the right link too.** When your assistant lists your saved forms, it now receives the correct link for each one.
 
-### 14:37
-**Try a task before you save it.** Your AI assistant can now test a task for you to make sure it works, before you add it to your saved tasks.
+### 14:37 — Try a task before you save it
+Your AI assistant can now test a task for you to make sure it works before you save it.
 
 - **Check your work as you go.** When your assistant puts a task together, it can run it right away without saving it, so you can catch problems early.
-- **See what worked and what didn't.** You get a clear success or failure answer, which steps failed (if any), and a step-by-step report of what happened.
-- **Try it with sample details.** You can give it sample input, as if someone had just sent a request, to see how the task handles it.
-- **Know that it really runs.** A test can have real effects, such as visiting websites or sending messages, so check first if your task does something outside the app.
+- **See what worked and what didn't.** You get a clear success or failure result, which steps failed (if any), and a step-by-step report of what happened.
+- **Try it with sample details.** You can give it sample information, as if someone had just sent a request, to see how the task handles it.
+- **Know that it really runs.** A test can have real effects, like visiting websites or sending messages, so check first if your task does something outside the app.
 
-### 11:38
-**Find the tools you need without scrolling through everything.** You can now search your saved tools and the tools you share with an AI assistant by typing part of a tool's name or the name of the server it came from.
+### 11:38 — Find the tools you need without scrolling
+You can now search your saved tools and the tools you share with an AI assistant by typing part of a tool's name or the name of the place it came from.
 
-- **Search while you pick tools.** When choosing which tools to give to an assistant, type a few letters of a tool's name or its server name and the list narrows down as you type. You don't have to press a button or wait for a full list to load.
-- **Search your registered tools.** The list of tools connected to your server now has a search box too. Type a name and click Search to see only the tools that match, along with how many were found.
-- **See where each tool came from.** Tools that came from another server now show that server's name next to them, so you can tell similar-looking tools apart at a glance.
-- **Keep searching as you browse.** When there are lots of matches, they are still shown a page at a time. Your search stays in place as you move to the next page, and if nothing matches, the app says so clearly.
-- **Let your assistant narrow things down too.** Your AI assistant can now ask for only the tools matching a tool name or server name, so it gets a shorter, more useful list instead of every tool at once.
+- **Search while you pick tools.** When choosing which tools to give to an assistant, type a few letters and the list narrows down as you type. You don't have to press a button or wait for a full list to load.
+- **Search your saved tools.** The list of tools connected to your server now has a search box too. Type a name and click Search to see only the matching tools, along with how many were found.
+- **See where each tool came from.** Tools that came from another server now show that server's name next to them, so you can tell similar tools apart at a glance.
+- **Keep searching as you browse.** When there are lots of matches, they are shown a page at a time. Your search stays in place as you move to the next page, and if nothing matches, the app tells you clearly.
+- **Let your assistant narrow things down too.** Your AI assistant can now ask for only the tools that match a name, so it gets a shorter, more useful list instead of everything at once.
 
 ## 2026-12-23
 
-### 23:49
-**Connect your saved tasks to your AI assistant in a few clicks.** When you group tasks for an assistant, the app prepares the setup steps for you, so you don't have to figure out the tricky parts yourself.
+### 23:49 — Connect your saved tasks to your AI assistant in a few clicks
+When you group tasks for an assistant, the app prepares the setup steps for you, so you don't have to figure out the tricky parts yourself.
 
 - **Pick your AI assistant.** Choose Claude Code, OpenCode, Codex, or Gemini CLI, and the app shows the right setup for that choice.
 - **Copy one ready-made line.** Copy a single line, paste it where you normally type commands on your computer, and press Enter to connect your tasks.
@@ -40,8 +40,8 @@ A simple, plain-English summary of what's new in Flow Requests, grouped by date 
 - **Your private key is filled in for you.** The setup uses your group's private key, so your assistant can only use the tasks you chose to share.
 - **No half-finished copies.** The copy buttons only turn on when your server address and group key are ready, so you can't copy an incomplete setup by accident.
 
-### 23:33
-**Manage tasks saved on your own server right from the app.** They now work just like tasks saved in your browser, so you don't have to start over or keep track of them somewhere else.
+### 23:33 — Manage tasks saved on your own server from the app
+Tasks saved on your own server now work like the ones saved in your browser, so you don't have to start over or keep track of them somewhere else.
 
 - **Edit a task saved online.** Open it in the visual builder, change its steps, and save your updates to the same task.
 - **See all your online tasks in one place.** A new "Remote Flows" tab shows them along with any forms, schedules, and assistant tools attached to each one. You can search by name and browse page by page.
@@ -53,8 +53,8 @@ A simple, plain-English summary of what's new in Flow Requests, grouped by date 
 
 ## 2026-12-20
 
-### 13:09
-**Flow Requests is here!** It helps you automate repetitive things you do online by putting steps together like building blocks. No coding needed.
+### 13:09 — Flow Requests is here!
+Flow Requests helps you automate repetitive things you do online by putting steps together like building blocks. No coding needed.
 
 - **Build tasks visually.** Drag and drop steps onto a canvas and connect them. Your task can visit a website, make decisions, repeat actions for a list of items, and more.
 - **Steps that share information.** Each step can use what the previous one found, so everything flows smoothly from start to finish.
