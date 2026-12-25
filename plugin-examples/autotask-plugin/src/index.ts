@@ -1,0 +1,192 @@
+import { RestPlugin, type RestDefinition } from "./rest-plugin";
+
+const definition: RestDefinition = {
+  name: "AutotaskPlugin",
+  description: "Query, create and update tickets, companies, contacts and any other entity in Autotask PSA.",
+  aiDescription: "Query, create and update tickets, companies, contacts and any other entity in Autotask PSA. Select an action, then fill in the settings that belong to it. Use customRequest for endpoints without a dedicated action.",
+  baseUrl: "{zoneUrl}/V1.0",
+  headers: {
+    UserName: "{username}",
+    Secret: "{secret}",
+    ApiIntegrationcode: "{integrationCode}",
+  },
+  defaultAction: "query",
+  connection: ["zoneUrl", "username", "secret", "integrationCode"],
+  requiredConnection: ["zoneUrl", "username", "secret", "integrationCode"],
+  fields: {
+    zoneUrl: {
+      label: "Zone URL",
+      info: "Address of your zone, such as https://webservices6.autotask.net/atservicesrest.",
+    },
+    username: { label: "Username", info: "API user name." },
+    secret: { label: "Secret", info: "API user secret.", secret: true },
+    integrationCode: {
+      label: "Integration code",
+      info: "API integration code (tracking identifier).",
+      secret: true,
+    },
+    entity: {
+      label: "Entity",
+      info: "Entity name, such as Tickets, Companies, Contacts or Projects.",
+      default: "Tickets",
+    },
+    filter: {
+      label: "Filter (JSON)",
+      info: "JSON array such as [{\"op\":\"eq\",\"field\":\"status\",\"value\":1}].",
+      kind: "json",
+    },
+    maxRecords: {
+      label: "Max records",
+      info: "Maximum number of records, up to 500.",
+      kind: "number",
+      default: "50",
+    },
+    includeFields: {
+      label: "Include fields",
+      info: "Fields to return. Leave empty for all.",
+      kind: "list",
+    },
+    additionalFields: {
+      label: "Additional fields (JSON)",
+      info: "Optional JSON object with any other parameters the API accepts for this action.",
+      kind: "json",
+    },
+    recordId: { label: "Record ID", info: "ID of the record." },
+    record: {
+      label: "Record (JSON)",
+      info: "Fields of the record. An update must include id.",
+      kind: "json",
+    },
+    parentId: { label: "Parent ID", info: "ID of the parent record." },
+    childName: { label: "Child name", info: "Child collection, such as Notes." },
+    companyId: { label: "Company ID", info: "ID of the company.", kind: "number" },
+    ticketTitle: { label: "Ticket title", info: "Title of the ticket." },
+    ticketDescription: { label: "Ticket description", info: "Description of the ticket.", kind: "textarea" },
+    ticketStatus: { label: "Ticket status", info: "Status number.", kind: "number" },
+    priority: { label: "Priority", info: "Priority number.", kind: "number" },
+    queueId: { label: "Queue ID", info: "ID of the queue.", kind: "number" },
+    dueDateTime: { label: "Due date time", info: "Due date, in ISO 8601 format." },
+    requestMethod: {
+      label: "Request method",
+      info: "HTTP method for the custom request.",
+      kind: "select",
+      options: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      default: "GET",
+    },
+    requestPath: {
+      label: "Request path",
+      info: "Path on the service, starting with a slash, such as /v1/items.",
+    },
+    requestQuery: {
+      label: "Query (JSON)",
+      info: "Optional JSON object of query parameters.",
+      kind: "json",
+    },
+    requestBody: {
+      label: "Body (JSON)",
+      info: "Optional JSON body. Ignored for GET requests.",
+      kind: "json",
+    },
+  },
+  actions: {
+    query: {
+      label: "Find records",
+      method: "POST",
+      path: "/{entity}/query",
+      body: { filter: "filter", MaxRecords: "maxRecords", IncludeFields: "includeFields" },
+      fields: ["entity", "filter", "maxRecords", "includeFields", "additionalFields"],
+      required: ["entity", "filter"],
+    },
+    count: {
+      label: "Count records",
+      method: "POST",
+      path: "/{entity}/query/count",
+      body: { filter: "filter" },
+      fields: ["entity", "filter", "additionalFields"],
+      required: ["entity", "filter"],
+    },
+    get: {
+      label: "Get record",
+      method: "GET",
+      path: "/{entity}/{recordId}",
+      fields: ["entity", "recordId"],
+      required: ["entity", "recordId"],
+    },
+    create: {
+      label: "Create record",
+      method: "POST",
+      path: "/{entity}",
+      body: { "*": "record" },
+      fields: ["entity", "record"],
+      required: ["entity", "record"],
+    },
+    update: {
+      label: "Update record",
+      method: "PATCH",
+      path: "/{entity}",
+      body: { "*": "record" },
+      fields: ["entity", "record"],
+      required: ["entity", "record"],
+    },
+    delete: {
+      label: "Delete record",
+      method: "DELETE",
+      path: "/{entity}/{recordId}",
+      fields: ["entity", "recordId"],
+      required: ["entity", "recordId"],
+    },
+    createChild: {
+      label: "Create child record",
+      method: "POST",
+      path: "/{entity}/{parentId}/{childName}",
+      body: { "*": "record" },
+      fields: ["entity", "parentId", "childName", "record"],
+      required: ["entity", "parentId", "childName", "record"],
+    },
+    createTicket: {
+      label: "Create ticket",
+      method: "POST",
+      path: "/Tickets",
+      body: {
+        companyID: "companyId",
+        title: "ticketTitle",
+        description: "ticketDescription",
+        status: "ticketStatus",
+        priority: "priority",
+        queueID: "queueId",
+        dueDateTime: "dueDateTime",
+      },
+      fields: [
+        "companyId",
+        "ticketTitle",
+        "ticketDescription",
+        "ticketStatus",
+        "priority",
+        "queueId",
+        "dueDateTime",
+        "additionalFields",
+      ],
+      required: ["companyId", "ticketTitle", "ticketStatus", "priority"],
+    },
+    getFields: {
+      label: "List entity fields",
+      method: "GET",
+      path: "/{entity}/entityInformation/fields",
+      fields: ["entity"],
+      required: ["entity"],
+    },
+    customRequest: {
+      label: "Custom API request",
+      method: "",
+      path: "",
+      fields: ["requestMethod", "requestPath", "requestQuery", "requestBody"],
+      required: ["requestMethod", "requestPath"],
+    },
+  },
+};
+
+class AutotaskPlugin extends RestPlugin {
+  protected readonly definition = definition;
+}
+
+export default AutotaskPlugin;

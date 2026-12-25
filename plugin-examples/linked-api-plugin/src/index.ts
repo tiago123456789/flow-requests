@@ -1,0 +1,183 @@
+import { RestPlugin, type RestDefinition } from "./rest-plugin";
+
+const definition: RestDefinition = {
+  name: "LinkedApiPlugin",
+  description: "Automate a LinkedIn account with Linked API: profiles, messages, invitations and search.",
+  aiDescription: "Automate a LinkedIn account with Linked API: profiles, messages, invitations and search. Select an action, then fill in the settings that belong to it. Use customRequest for endpoints without a dedicated action.",
+  baseUrl: "https://api.linkedapi.io",
+  headers: {
+    "linked-api-token": "{linkedApiToken}",
+    "identification-token": "{identificationToken}",
+  },
+  failures: [{
+  path: "success",
+  equals: false,
+}],
+  defaultAction: "openPerson",
+  connection: ["linkedApiToken", "identificationToken"],
+  requiredConnection: ["linkedApiToken", "identificationToken"],
+  fields: {
+    linkedApiToken: {
+      label: "Linked API token",
+      info: "Main token of your Linked API account.",
+      secret: true,
+    },
+    identificationToken: {
+      label: "Identification token",
+      info: "Token of the connected LinkedIn account.",
+      secret: true,
+    },
+    personUrl: { label: "Person URL", info: "LinkedIn URL of the person." },
+    additionalFields: {
+      label: "Additional fields (JSON)",
+      info: "Optional JSON object with any other parameters the API accepts for this action.",
+      kind: "json",
+    },
+    companyUrl: { label: "Company URL", info: "LinkedIn URL of the company." },
+    postUrl: { label: "Post URL", info: "LinkedIn URL of the post." },
+    term: { label: "Term", info: "Text to search for." },
+    limit: { label: "Limit", info: "Maximum number of results to return.", kind: "number" },
+    filter: {
+      label: "Filter (JSON)",
+      info: "Search filter, such as {\"position\":\"CEO\",\"locations\":[\"London\"]}.",
+      kind: "json",
+    },
+    messageText: { label: "Message text", info: "Text of the message.", kind: "textarea" },
+    note: { label: "Note", info: "Note sent with the request.", kind: "textarea" },
+    email: { label: "Email", info: "Email address." },
+    workflow: {
+      label: "Workflow (JSON)",
+      info: "Workflow definition with its actionType.",
+      kind: "json",
+    },
+    workflowId: { label: "Workflow ID", info: "Workflow ID returned when the action starts." },
+    requestMethod: {
+      label: "Request method",
+      info: "HTTP method for the custom request.",
+      kind: "select",
+      options: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      default: "GET",
+    },
+    requestPath: {
+      label: "Request path",
+      info: "Path on the service, starting with a slash, such as /v1/items.",
+    },
+    requestQuery: {
+      label: "Query (JSON)",
+      info: "Optional JSON object of query parameters.",
+      kind: "json",
+    },
+    requestBody: {
+      label: "Body (JSON)",
+      info: "Optional JSON body. Ignored for GET requests.",
+      kind: "json",
+    },
+  },
+  actions: {
+    openPerson: {
+      label: "Get person",
+      method: "POST",
+      path: "/workflows",
+      body: { personUrl: "personUrl" },
+      constants: { actionType: "st.openPersonPage", basicInfo: true },
+      fields: ["personUrl", "additionalFields"],
+      required: ["personUrl"],
+    },
+    openCompany: {
+      label: "Get company",
+      method: "POST",
+      path: "/workflows",
+      body: { companyUrl: "companyUrl" },
+      constants: { actionType: "st.openCompanyPage", basicInfo: true },
+      fields: ["companyUrl", "additionalFields"],
+      required: ["companyUrl"],
+    },
+    openPost: {
+      label: "Get post",
+      method: "POST",
+      path: "/workflows",
+      body: { postUrl: "postUrl" },
+      constants: { actionType: "st.openPost", basicInfo: true },
+      fields: ["postUrl", "additionalFields"],
+      required: ["postUrl"],
+    },
+    searchPeople: {
+      label: "Search people",
+      method: "POST",
+      path: "/workflows",
+      body: { term: "term", limit: "limit", filter: "filter" },
+      constants: { actionType: "st.searchPeople" },
+      fields: ["term", "limit", "filter", "additionalFields"],
+    },
+    searchCompanies: {
+      label: "Search companies",
+      method: "POST",
+      path: "/workflows",
+      body: { term: "term", limit: "limit", filter: "filter" },
+      constants: { actionType: "st.searchCompanies" },
+      fields: ["term", "limit", "filter", "additionalFields"],
+    },
+    sendMessage: {
+      label: "Send message",
+      method: "POST",
+      path: "/workflows",
+      body: { personUrl: "personUrl", text: "messageText" },
+      constants: { actionType: "st.sendMessage" },
+      fields: ["personUrl", "messageText", "additionalFields"],
+      required: ["personUrl", "messageText"],
+    },
+    sendConnectionRequest: {
+      label: "Send connection request",
+      method: "POST",
+      path: "/workflows",
+      body: { personUrl: "personUrl", note: "note", email: "email" },
+      constants: { actionType: "st.sendConnectionRequest" },
+      fields: ["personUrl", "note", "email", "additionalFields"],
+      required: ["personUrl"],
+    },
+    checkConnection: {
+      label: "Check connection status",
+      method: "POST",
+      path: "/workflows",
+      body: { personUrl: "personUrl" },
+      constants: { actionType: "st.checkConnectionStatus" },
+      fields: ["personUrl", "additionalFields"],
+      required: ["personUrl"],
+    },
+    runWorkflow: {
+      label: "Run custom workflow",
+      method: "POST",
+      path: "/workflows",
+      body: { "*": "workflow" },
+      fields: ["workflow"],
+      required: ["workflow"],
+    },
+    getWorkflow: {
+      label: "Get workflow result",
+      method: "GET",
+      path: "/workflows/{workflowId}",
+      fields: ["workflowId"],
+      required: ["workflowId"],
+    },
+    cancelWorkflow: {
+      label: "Cancel workflow",
+      method: "DELETE",
+      path: "/workflows/{workflowId}",
+      fields: ["workflowId"],
+      required: ["workflowId"],
+    },
+    customRequest: {
+      label: "Custom API request",
+      method: "",
+      path: "",
+      fields: ["requestMethod", "requestPath", "requestQuery", "requestBody"],
+      required: ["requestMethod", "requestPath"],
+    },
+  },
+};
+
+class LinkedApiPlugin extends RestPlugin {
+  protected readonly definition = definition;
+}
+
+export default LinkedApiPlugin;

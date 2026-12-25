@@ -1,0 +1,6 @@
+{
+  "nodeModulesDir": "auto",
+  "imports": {
+    "core-package-mini-n8n": "npm:core-package-mini-n8n@^1.1.5"
+  }
+}
