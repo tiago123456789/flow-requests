@@ -23,6 +23,7 @@ import duplicateMcpGroup from "./duplicate-mcp-group.tool.ts";
 import registerMcpServer from "./register-mcp-server.tool.ts";
 import listMcpFlows from "./list-mcp-flows.tool.ts";
 import listMcpTools from "./list-mcp-tools.tool.ts";
+import getSkillsInfo from "./get-skills-info.tool.ts";
 import { syncMcpFlowTools } from "./mcp-flows-registry.ts";
 import { McpServer } from "npm:@modelcontextprotocol/sdk/server/mcp.js";
 import type {
@@ -59,6 +60,7 @@ const toolRegistrars = new Map<string, ToolRegistrar>([
   ["register_mcp_server", registerMcpServer],
   ["list_mcp_flows", listMcpFlows],
   ["list_mcp_tools", listMcpTools],
+  ["get_skills_info", getSkillsInfo],
 ]);
 
 export function createLoggedTool(

@@ -29,6 +29,7 @@ export const STATIC_TOOL_NAMES = [
   "register_mcp_server",
   "list_mcp_flows",
   "list_mcp_tools",
+  "get_skills_info",
 ];
 
 export function validateMcpFlowName(name: unknown): string | null {
