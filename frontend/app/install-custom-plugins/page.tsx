@@ -51,6 +51,9 @@ export default function InstallCustomPackages() {
       <AvailablePluginsDialog
         open={isAvailablePluginsOpen}
         onOpenChange={setIsAvailablePluginsOpen}
+        installedLibraryNames={packages.map((pkg) => pkg.libraryName)}
+        installing={loading}
+        onInstall={installPackage}
       />
 
       <div className="max-w-2xl mx-auto space-y-8">

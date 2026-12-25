@@ -772,7 +772,8 @@ npm publish --access public`}</pre>
               <li>
                 <strong className="text-foreground">Browse the catalog (optional).</strong>{" "}
                 Click <strong>Available plugins</strong> to find a community plugin
-                and copy its bundle URL and library name.
+                and click <strong>Install</strong> to install it directly. Follow the
+                remaining steps only to install a plugin manually.
               </li>
               <li>
                 <strong className="text-foreground">Paste the browser bundle URL.</strong>{" "}
