@@ -131,6 +131,7 @@ Once connected, OpenCode can use the remote runner's built-in tools and any dyna
 | `duplicate_mcp_group` | Duplicates an MCP group (`mcpGroupId`, `name`): creates a new group with the same tools and a newly generated `mg_...` token. Tools that no longer exist are skipped. Requires the admin API key. |
 | `register_mcp_server` | Connects to a third-party MCP server and imports its tools as proxy entries. Supports `http`, `stdio`, and `open-api` transports; returns an error if the server exposes no tools. |
 | `list_mcp_tools` | Lists available MCP tools (built-in and dynamic), optionally filtered by `server_name` or tool `name` (case-insensitive substring). Requires the admin API key. |
+| `get_skills_info` | Returns a short text describing the Flow Requests skills (guides for AI agents) with the remote link to download each one. Takes no parameters. |
 | `create_mcp_group` | Creates an MCP group with selected tools and returns its new `mg_...` token. A group token can only create groups using tools available to that group. |
 
 The `register_mcp_server` tool's `open-api` transport accepts an OpenAPI/Swagger spec URL and optional headers, and imports the spec's operations as MCP tools by running `@tyk-technologies/api-to-mcp` over stdio.
