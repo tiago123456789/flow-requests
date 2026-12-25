@@ -2,6 +2,8 @@
 
 Use the `libraryName` as the plugin node `type`. Fetch each plugin's `skill.md` before configuring its node.
 
+Gmail SMTP (`GmailSmtpNode`) server bundle: [deno-bundle.js](https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/dist/deno-bundle.js).
+
 | Plugin | `libraryName` | Bundle URL | `skill.md` URL |
 |---|---|---|---|
 | 2kw.ai (`2kw-plugin-flow-requests@1.0.0`) | `TwoKwPlugin` | [bundle](https://unpkg.com/2kw-plugin-flow-requests@1.0.0/dist/bundle.js) | [skill.md](https://unpkg.com/2kw-plugin-flow-requests@1.0.0/skill.md) |
@@ -33,7 +35,7 @@ Use the `libraryName` as the plugin node `type`. Fetch each plugin's `skill.md` 
 | Fake Todos (`fake-todos-plugin@2.0.0`) | `FakeTodosNode` | [bundle](https://unpkg.com/fake-todos-plugin@2.0.0/dist/bundle.js) | [skill.md](https://unpkg.com/fake-todos-plugin@2.0.0/skill.md) |
 | Firecrawl (`firecrawl-plugin-flow-requests@1.1.0`) | `FirecrawlPlugin` | [bundle](https://unpkg.com/firecrawl-plugin-flow-requests@1.1.0/dist/bundle.js) | [skill.md](https://unpkg.com/firecrawl-plugin-flow-requests@1.1.0/skill.md) |
 | GitHub Upload (`github-upload-plugin-flow-requests@1.0.0`) | `GitHubUploadPlugin` | [bundle](https://unpkg.com/github-upload-plugin-flow-requests@1.0.0/dist/bundle.js) | [skill.md](https://unpkg.com/github-upload-plugin-flow-requests@1.0.0/skill.md) |
-| Gmail SMTP (`gmail-smtp-plugin-flow-requests@1.0.0`, unpublished example) | `GmailSmtpNode` | Not published; build locally from `plugin-examples/gmail-plugin` | [skill.md](https://raw.githubusercontent.com/tiago123456789/flow-requests/refs/heads/master/plugin-examples/gmail-plugin/skill.md) |
+| Gmail SMTP (`gmail-smtp-plugin-flow-requests@1.2.0`) | `GmailSmtpNode` | [bundle](https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/dist/bundle.js) | [skill.md](https://unpkg.com/gmail-smtp-plugin-flow-requests@1.2.0/skill.md) |
 | GOWA (Go WhatsApp Web) (`gowa-plugin-flow-requests@1.0.0`) | `GowaPlugin` | [bundle](https://unpkg.com/gowa-plugin-flow-requests@1.0.0/dist/bundle.js) | [skill.md](https://unpkg.com/gowa-plugin-flow-requests@1.0.0/skill.md) |
 | HTML/CSS to PDF (PDF Munk) (`html-css-to-pdf-plugin-flow-requests@1.0.0`) | `HtmlCssToPdfPlugin` | [bundle](https://unpkg.com/html-css-to-pdf-plugin-flow-requests@1.0.0/dist/bundle.js) | [skill.md](https://unpkg.com/html-css-to-pdf-plugin-flow-requests@1.0.0/skill.md) |
 | IMAP Email (`imap-plugin-flow-requests@1.0.0`) | `ImapPlugin` | [bundle](https://unpkg.com/imap-plugin-flow-requests@1.0.0/dist/bundle.js) | [skill.md](https://unpkg.com/imap-plugin-flow-requests@1.0.0/skill.md) |

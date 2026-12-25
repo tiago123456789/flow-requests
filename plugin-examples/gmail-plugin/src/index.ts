@@ -21,6 +21,13 @@ const SHOW_ON_SEND = { keyCheck: "action", valueExpected: "send" };
 const SHOW_ON_READ = { keyCheck: "action", valueExpected: "read" };
 const SHOW_ON_DELETE = { keyCheck: "action", valueExpected: "delete" };
 
+interface Attachment {
+  filename: string;
+  content: string;
+  encoding?: string;
+  contentType?: string;
+}
+
 class GmailSmtpNode extends NodeBase {
   constructor(state: any) {
     super(state);
@@ -33,7 +40,7 @@ class GmailSmtpNode extends NodeBase {
       description:
         "Send email through Gmail SMTP, or read or delete emails through Gmail IMAP, using an App Password",
       ai_description:
-        "Gmail node with three actions selected by the 'action' setting. 'send': sends an email through Gmail's SMTP server (smtp.gmail.com:465), supports plain-text or HTML bodies, multiple comma-separated recipients, cc, bcc and reply-to. 'read': reads emails from a Gmail mailbox through IMAP (imap.gmail.com:993), optionally only those received since a date, newest first, up to a limit, and returns them as data.emails. 'delete': moves emails, identified by their IMAP UID (the 'uid' returned by 'read') in a mailbox, to the Gmail Trash through IMAP. All actions authenticate with a Gmail address and a Google App Password. Only works when the flow runs server-side (Deno); browsers cannot open SMTP/IMAP connections.",
+        "Gmail node with three actions selected by the 'action' setting. 'send': sends an email through Gmail's SMTP server (smtp.gmail.com:465), supports plain-text or HTML bodies, multiple comma-separated recipients, cc, bcc, reply-to and attachments. 'read': reads emails from a Gmail mailbox through IMAP (imap.gmail.com:993), optionally only those received since a date, newest first, up to a limit, and returns them as data.emails. 'delete': moves emails, identified by their IMAP UID (the 'uid' returned by 'read') in a mailbox, to the Gmail Trash through IMAP. All actions authenticate with a Gmail address and a Google App Password. Only works when the flow runs server-side (Deno); browsers cannot open SMTP/IMAP connections.",
       properties: [
         {
           label: "Ação",
@@ -177,6 +184,18 @@ class GmailSmtpNode extends NodeBase {
           ],
         },
         {
+          label: "Attachments (JSON)",
+          name: "attachments",
+          type: "json-editor",
+          required: false,
+          default: null,
+          // @ts-ignore
+          info: 'Optional JSON array of files, e.g. [{"filename": "report.csv", "content": "a,b"}]. Set "encoding" to "base64" for binary content; "contentType" is optional.',
+          ai_description:
+            'JSON array of { filename, content, encoding?, contentType? }. content is plain text unless encoding is "base64". File paths and URLs are not supported',
+          conditionShow: [SHOW_ON_SEND],
+        },
+        {
           label: "Mailbox",
           name: "mailbox",
           type: "text",
@@ -247,6 +266,50 @@ class GmailSmtpNode extends NodeBase {
     return parsed === "" ? undefined : parsed;
   }
 
+  // Only the listed fields are passed on: nodemailer's 'path' and 'href' would
+  // let a flow read files from the server.
+  private parseAttachments(value: unknown): Attachment[] {
+    const raw =
+      typeof value === "object" && value !== null
+        ? JSON.stringify(value)
+        : this.optional(value);
+    if (!raw) return [];
+
+    let list: any;
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      throw new Error("Invalid 'attachments': must be valid JSON");
+    }
+    if (!Array.isArray(list)) {
+      throw new Error("Invalid 'attachments': must be a JSON array");
+    }
+
+    return list.map((item: any, index: number) => {
+      if (
+        typeof item?.filename !== "string" ||
+        !item.filename.trim() ||
+        typeof item.content !== "string"
+      ) {
+        throw new Error(
+          `Invalid 'attachments': item ${index} needs a 'filename' and a text 'content'`
+        );
+      }
+      if (![undefined, "utf-8", "base64"].includes(item.encoding)) {
+        throw new Error(
+          `Invalid 'attachments': item ${index} 'encoding' must be 'utf-8' or 'base64'`
+        );
+      }
+      const attachment: Attachment = {
+        filename: item.filename,
+        content: item.content,
+      };
+      if (item.encoding) attachment.encoding = item.encoding;
+      if (item.contentType) attachment.contentType = String(item.contentType);
+      return attachment;
+    });
+  }
+
   async execute(node: NodeInput): Promise<NodeReturn> {
     const setting = node.settings;
 
@@ -294,7 +357,7 @@ class GmailSmtpNode extends NodeBase {
 
     const fromName = this.optional(setting.fromName);
 
-    const message: Record<string, string | undefined> = {
+    const message: Record<string, string | Attachment[] | undefined> = {
       from: fromName ? `"${fromName.replace(/"/g, "")}" <${user}>` : user,
       to: this.parseExpression(setting.to),
       cc: this.optional(setting.cc),
@@ -307,6 +370,8 @@ class GmailSmtpNode extends NodeBase {
     } else {
       message.text = this.parseExpression(setting.text);
     }
+    const attachments = this.parseAttachments(setting.attachments);
+    if (attachments.length > 0) message.attachments = attachments;
     for (const key of Object.keys(message)) {
       if (message[key] === undefined) delete message[key];
     }

@@ -93,7 +93,7 @@ describe("GmailSmtpNode", () => {
       expect((byName(n) as any).conditionShow).toBeUndefined();
     }
     for (const n of [
-      "fromName", "to", "cc", "bcc", "replyTo", "subject", "bodyType", "text", "html",
+      "fromName", "to", "cc", "bcc", "replyTo", "subject", "bodyType", "text", "html", "attachments",
     ]) {
       expect((byName(n) as any).conditionShow).toContainEqual(send);
     }
@@ -133,6 +133,42 @@ describe("GmailSmtpNode", () => {
     delete settings[field];
     await expect(
       new GmailSmtpNode({}).execute({ settings } as any)
+    ).rejects.toThrow(message);
+    expect(nodemailer.createTransport).not.toHaveBeenCalled();
+  });
+
+  it("sends attachments built from an expression, ignoring unsupported fields", async () => {
+    const { sendMail } = mockTransport();
+    const content = 'title,link\r\n"Dev, $& Sênior",https://x.com';
+    const node = new GmailSmtpNode({
+      steps: { csv: { output: { data: { csv: content } } } },
+    });
+    await node.execute({
+      settings: {
+        ...baseSettings,
+        attachments:
+          '[{"filename":"jobs.csv","contentType":"text/csv","path":"/etc/passwd","content":{{JSON.stringify(this.state.steps.csv.output.data.csv).split("$").join("$$")}}}]',
+      },
+    } as any);
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attachments: [
+          { filename: "jobs.csv", content, contentType: "text/csv" },
+        ],
+      })
+    );
+  });
+
+  it.each([
+    ["not json", "must be valid JSON"],
+    ['{"filename":"a"}', "must be a JSON array"],
+    ['[{"filename":"a.csv"}]', "item 0 needs"],
+    ['[{"filename":"a","content":"x","encoding":"hex"}]', "'encoding' must be"],
+  ])("throws before connecting when attachments is %p", async (attachments, message) => {
+    await expect(
+      new GmailSmtpNode({}).execute({
+        settings: { ...baseSettings, attachments },
+      } as any)
     ).rejects.toThrow(message);
     expect(nodemailer.createTransport).not.toHaveBeenCalled();
   });
