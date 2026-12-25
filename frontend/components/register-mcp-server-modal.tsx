@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "react-toastify";
 import { normalizeBaseUrl, useSavedRemoteConfig } from "@/hooks/useRemoteConfig";
+import type { McpConnector } from "@/types/mcp-connector";
 
 interface ImportResult {
   imported: number;
@@ -24,11 +25,23 @@ interface ImportResult {
 interface RegisterMcpServerModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Catalog entry to install. When set, the form opens already filled in. */
+  connector?: McpConnector | null;
+}
+
+function toJsonField(value: Record<string, string>): string {
+  return Object.keys(value).length > 0 ? JSON.stringify(value, null, 2) : "";
+}
+
+/** Values the user must replace, written in the catalog as `<API_KEY>`. */
+function findPlaceholders(text: string): string[] {
+  return text.match(/<[^<>]+>/g) ?? [];
 }
 
 const RegisterMcpServerModal = ({
   isOpen,
   onClose,
+  connector,
 }: RegisterMcpServerModalProps) => {
   const { baseUrl, apiKey, isConfigured } = useSavedRemoteConfig();
 
@@ -55,18 +68,21 @@ const RegisterMcpServerModal = ({
 
   useEffect(() => {
     if (isOpen) {
+      const http = connector?.protocol === "http" ? connector : null;
+      const stdio = connector?.protocol === "stdio" ? connector : null;
       setImportResult(null);
-      setTransportType("http");
-      setServerName("");
-      setHttpUrl("");
-      setHttpHeaders("");
-      setStdioCommand("");
-      setStdioArgs("");
-      setStdioEnv("");
+      setTransportType(connector?.protocol ?? "http");
+      setServerName(connector?.name ?? "");
+      setHttpUrl(http?.url ?? "");
+      setHttpHeaders(http ? toJsonField(http.headers) : "");
+      setStdioCommand(stdio?.command ?? "");
+      // A JSON array keeps arguments that contain spaces in one piece.
+      setStdioArgs(stdio?.args.length ? JSON.stringify(stdio.args) : "");
+      setStdioEnv(stdio ? toJsonField(stdio.envs) : "");
       setOpenApiUrl("");
       setOpenApiHeaders("");
     }
-  }, [isOpen]);
+  }, [isOpen, connector]);
 
   const handleClose = () => {
     setImportResult(null);
@@ -157,6 +173,17 @@ const RegisterMcpServerModal = ({
       };
     }
 
+    if (connector) {
+      const original = new Set(findPlaceholders(JSON.stringify(connector)));
+      const missing = [
+        ...new Set(findPlaceholders(JSON.stringify(config))),
+      ].filter((placeholder) => original.has(placeholder));
+      if (missing.length > 0) {
+        toast.error(`Replace these values before importing: ${missing.join(", ")}`);
+        return;
+      }
+    }
+
     setIsImporting(true);
     setImportResult(null);
     try {
@@ -193,7 +220,9 @@ const RegisterMcpServerModal = ({
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="max-w-2xl max-h-screen overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Register MCP Server</DialogTitle>
+          <DialogTitle>
+            {connector ? `Install ${connector.name}` : "Register MCP Server"}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-5">
@@ -209,6 +238,7 @@ const RegisterMcpServerModal = ({
               type="text"
               placeholder="e.g. my-github-mcp"
               value={serverName}
+              readOnly={Boolean(connector)}
               onChange={(e) => setServerName(e.target.value)}
             />
             <p className="mt-1 text-xs text-muted-foreground">

@@ -648,6 +648,9 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
               <DropdownMenuItem onClick={() => setIsRegisterMcpServerOpen(true)}>
                 Register MCP Server
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/mcp-connectors")}>
+                MCP Connectors
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => router.push("/mcp-groups")}>
                 MCP Groups
               </DropdownMenuItem>

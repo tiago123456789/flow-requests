@@ -15,6 +15,11 @@ export function getDb() {
         extension: "ts",
         loadExtensions: [".ts"],
       },
+      seeds: {
+        directory: new URL("./seeds", import.meta.url).pathname,
+        extension: "ts",
+        loadExtensions: [".ts"],
+      },
     });
   }
   return db;
@@ -38,6 +43,13 @@ export async function initDatabase() {
   } catch (error) {
     console.error("Migration failed:", error);
     Deno.exit(1);
+  }
+
+  // Seeds only fill the connectors catalog, so a failure must not stop the server.
+  try {
+    await database.seed.run();
+  } catch (error) {
+    console.error("Seed failed:", error);
   }
 }
 

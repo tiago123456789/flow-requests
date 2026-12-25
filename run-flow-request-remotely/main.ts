@@ -830,6 +830,57 @@ app.post("/mcp-servers/import-tools", async (c) => {
   }
 });
 
+app.get("/mcp-connectors", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const { page, limit } = parsePagination(c, 12);
+  // `search` matches the connector name or description.
+  const search = (c.req.query("search") ?? "").trim();
+  // Escape LIKE wildcards so the term matches literally (Postgres escape char is `\`).
+  const pattern = `%${search.replace(/[\\%_]/g, "\\$&")}%`;
+  const db = getDb();
+  const baseQuery = () => {
+    const query = db("mcp_connectors");
+    if (search) {
+      query.where((builder: any) =>
+        builder
+          .whereILike("name", pattern)
+          .orWhereILike("description", pattern)
+      );
+    }
+    return query;
+  };
+  const [countResult, connectors] = await Promise.all([
+    baseQuery().count<{ count: string }[]>("id as count").first(),
+    baseQuery()
+      .select(
+        "id",
+        "name",
+        "description",
+        "link",
+        "protocol",
+        "url",
+        "headers",
+        "envs",
+        "command",
+        "args",
+      )
+      .orderBy("name")
+      .orderBy("id")
+      .offset((page - 1) * limit)
+      .limit(limit),
+  ]);
+  const total = Number(countResult?.count ?? 0);
+  return c.json({
+    connectors,
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
+});
+
 app.get("/mcp-flows", async (c) => {
   const unauthorized = checkApiKey(c);
   if (unauthorized) return unauthorized;
