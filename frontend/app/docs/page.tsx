@@ -81,6 +81,9 @@ export default function DocsPage() {
             <a href="#feature-mcp-groups" className="block py-1 pl-2 text-muted-foreground hover:text-foreground">
               MCP groups
             </a>
+            <a href="#feature-credentials" className="block py-1 pl-2 text-muted-foreground hover:text-foreground">
+              Credentials
+            </a>
             <a href="#feature-external-mcp" className="block py-1 pl-2 text-muted-foreground hover:text-foreground">
               External MCP servers
             </a>
@@ -212,7 +215,14 @@ export default function DocsPage() {
                   Reference earlier step outputs anywhere in a node&apos;s config using{" "}
                   <code className="bg-muted px-1 rounded text-sm">{"{{this.state.steps.STEP_NAME.output.FIELD}}"}</code>.
                   Environment variables are available as{" "}
-                  <code className="bg-muted px-1 rounded text-sm">{"{{this.state.envData.KEY}}"}</code>.
+                  <code className="bg-muted px-1 rounded text-sm">{"{{this.state.envData.KEY}}"}</code>,
+                  and saved{" "}
+                  <a href="#feature-credentials" className="underline text-primary">credentials</a>{" "}
+                  as{" "}
+                  <code className="bg-muted px-1 rounded text-sm">{"{{$credential.KEY_NAME}}"}</code>{" "}
+                  (remote runs only). Type{" "}
+                  <code className="bg-muted px-1 rounded text-sm">{"{{"}</code>{" "}
+                  in a text field to list the available options.
                 </p>
               </div>
 
@@ -330,6 +340,25 @@ export default function DocsPage() {
                   <a href="#mcp-groups-detail" className="underline text-primary">MCP groups in depth</a>{" "}
                   section for full instructions and API reference.
                 </p>
+              </div>
+
+              {/* Credentials */}
+              <div id="feature-credentials" className="scroll-mt-8">
+                <h3 className="text-xl font-semibold mb-3">Credentials</h3>
+                <p className="text-muted-foreground leading-7 mb-3">
+                  Save a secret once on the{" "}
+                  <Link href="/credentials" className="underline text-primary">Credentials</Link>{" "}
+                  page and use it in any flow as{" "}
+                  <code className="bg-muted px-1 rounded text-sm">$credential.KEY_NAME</code>{" "}
+                  or, inside an expression,{" "}
+                  <code className="bg-muted px-1 rounded text-sm">{"{{$credential.KEY_NAME}}"}</code>.
+                </p>
+                <ul className="list-disc list-outside pl-5 text-muted-foreground leading-7 space-y-1">
+                  <li>Keys are converted to uppercase without accents, with spaces replaced by underscores. A key cannot change after creation.</li>
+                  <li>Values are encrypted with AES-256-GCM and are never shown again; you can only replace them.</li>
+                  <li>A replaced value applies to every flow that uses it from the next run.</li>
+                  <li>Credentials only work in remote runs. A run in the browser stops with a message.</li>
+                </ul>
               </div>
 
               {/* External MCP servers */}
@@ -562,6 +591,16 @@ export default function DocsPage() {
                 Click <strong>Env data</strong> to define key/value pairs available as{" "}
                 <code className="bg-muted px-1 rounded text-sm">{"{{this.state.envData.KEY}}"}</code>.
                 Use these for base URLs or API keys you do not want hardcoded.
+              </li>
+              <li>
+                <strong className="text-foreground">Reuse credentials.</strong>{" "}
+                For a secret shared by several flows, create it once on the{" "}
+                <Link href="/credentials" className="underline text-primary">Credentials</Link>{" "}
+                page and reference it as{" "}
+                <code className="bg-muted px-1 rounded text-sm">{"{{$credential.KEY_NAME}}"}</code>,
+                for example{" "}
+                <code className="bg-muted px-1 rounded text-sm">{"Bearer {{$credential.OPENAI_TOKEN}}"}</code>.
+                Flows that use credentials must run remotely.
               </li>
               <li>
                 <strong className="text-foreground">Run the flow.</strong>{" "}

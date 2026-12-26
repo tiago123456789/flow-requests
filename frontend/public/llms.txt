@@ -35,6 +35,7 @@ Solution:
 2. Pass data between steps with expressions:
    - `{{this.state.steps.<stepName>.output...}}` reads the output of an earlier step.
    - `{{this.state.envData.MY_VAR}}` reads an environment variable or secret.
+   - `$credential.KEY_NAME` (or `{{$credential.KEY_NAME}}`) reads a credential shared between flows. It is stored encrypted on the remote runner and only works in remote runs.
    - `{{this.state.request.body...}}` reads the input of the trigger request.
 3. Run and inspect. Flows run in the browser through the workflow engine (built on the `core-package-mini-n8n` package), and the app shows the logs and result of each step.
 4. Go remote, which is optional. Save a flow to the remote runner to run it through HTTP or webhooks (`POST /webhooks/:id/run`), cron schedules (UTC), form submissions or MCP tool calls. Saved flows, including their env data, are stored in PostgreSQL and encrypted with AES-256-GCM.

@@ -481,6 +481,7 @@ All string values in `setting` fields support `{{ }}` template expressions. The 
 | `{{this.state.steps.<nodeName>.output}}` | The entire output of a previous node |
 | `{{this.state.steps.<loopName>.currentItem}}` | Current loop iteration item |
 | `{{this.state.envData.<KEY>}}` | Environment variable |
+| `$credential.<KEY>` or `{{$credential.<KEY>}}` | Shared credential saved on the remote runner (remote runs only) |
 | `{{this.state.request.body}}` | Incoming request body |
 | `{{this.state.request.body.<field>}}` | A specific field from the request body |
 | `{{this.state.request.headers.<name>}}` | A request header |
@@ -488,7 +489,8 @@ All string values in `setting` fields support `{{ }}` template expressions. The 
 | `{{this.state.faker.internet.email()}}` | Faker.js generated value |
 
 **Syntax notes:**
-- Always use the `this.state.` prefix. This is the canonical form used in all existing flows.
+- Always use the `this.state.` prefix, except for `$credential.<KEY>`. This is the canonical form used in all existing flows.
+- `$credential.<KEY>` can be embedded in strings: `"Bearer $credential.OPENAI_TOKEN"`. Call the `list_credentials` MCP tool to see the available keys. Flows that must run in the browser need `envData` instead.
 - Expressions can be embedded in strings: `"Bearer {{this.state.envData.TOKEN}}"`.
 - If the resolved value is an object, it is JSON-stringified automatically.
 - Deep bracket access works: `{{this.state.steps.myNode.output.data.choices[0].message.content}}`
@@ -1015,7 +1017,7 @@ Execution nodes:
 | Forgetting `properties` in a saved/export plugin `setting` | Plugin nodes need the full `properties` array in `setting` for the UI to re-render the form |
 | Not syncing `data.nodes` and `data.originalWorkflow` in a saved/export flow | Both representations must describe the same flow |
 | Wrong edge `id` format | Format: `reactflow__edge-<sourceId>-<targetId>` |
-| Hardcoding tokens, passwords, DB URLs | Store sensitive values in `envData` and reference via `{{this.state.envData.KEY}}` |
+| Hardcoding tokens, passwords, DB URLs | For remote flows, reference a saved credential with `$credential.KEY`; otherwise store the value in `envData` and use `{{this.state.envData.KEY}}` |
 | Missing `"body": [{}]` and `"headers": [{}]` in saved/export plugin settings | Always include them even when empty |
 
 ---
@@ -1032,12 +1034,12 @@ Execution nodes:
 - [ ] For non-browser export, use the top-level `plugins` / `flows` envelope and include the saved flow's execution list and visual graph.
 - [ ] In saved/export flows, `data.nodes` starts with a `start` node as the first entry.
 - [ ] Every node has a unique `name` within the flow.
-- [ ] Every expression uses the `this.state.` prefix inside `{{ }}`.
+- [ ] Every expression uses the `this.state.` prefix inside `{{ }}`, except `$credential.<KEY>`.
 - [ ] In saved/export execution lists, loop children are only in `setting.nodes`, not in top-level `data.nodes`; condition children are only in `setting.success`/`setting.fail`.
 - [ ] The visual graph has a node for every step, including loop/condition children, with edges that encode the normal, loop, true, and false paths.
 - [ ] Every edge has the correct `id` format.
 - [ ] For export-envelope output, every plugin type used has a matching entry in the root `plugins` array.
-- [ ] Sensitive values are in `envData`, not hardcoded.
+- [ ] Sensitive values are in credentials or `envData`, not hardcoded.
 - [ ] `input: {}` and `output: {}` are present on every execution node in saved/export flows.
 - [ ] Plugin execution nodes include `properties`, `label`, `type`, `description`, `color`, `bgColor`, `borderColor`, `headers`, `body`, and `name` inside `setting`; browser clipboard plugin nodes use the corresponding visual-node `data` shape.
 - [ ] Node positions in `originalWorkflow` follow the vertical layout guide (y increments of ~150).

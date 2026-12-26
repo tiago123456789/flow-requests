@@ -49,6 +49,14 @@ import {
   updateMcpGroup,
 } from "./utils/mcp-groups.util.ts";
 import type { McpGroup } from "./utils/mcp-groups.util.ts";
+import {
+  createCredential,
+  CredentialError,
+  deleteCredential,
+  getCredential,
+  getCredentialsPage,
+  updateCredential,
+} from "./utils/credentials.util.ts";
 
 const app = new Hono();
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -151,6 +159,18 @@ function handleMcpGroupError(c: any, error: unknown) {
     return c.json({ error: error.message }, error.status as any);
   }
   console.error("[MCP-GROUPS] Unexpected error:", error);
+  return c.json({ error: "Internal server error" }, 500);
+}
+
+function handleCredentialError(c: any, error: unknown) {
+  if (error instanceof CredentialError) {
+    return c.json({ error: error.message }, error.status as any);
+  }
+  // Database errors can carry the statement, so log only the message.
+  console.error(
+    "[CREDENTIALS] Unexpected error:",
+    error instanceof Error ? error.message : "unknown",
+  );
   return c.json({ error: "Internal server error" }, 500);
 }
 
@@ -1155,6 +1175,96 @@ app.delete("/mcp-groups/:id/tools/:toolName", async (c) => {
   } catch (error) {
     return handleMcpGroupError(c, error);
   }
+});
+
+app.get("/credentials", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const { page, limit } = parsePagination(c, 20);
+  const { credentials, total } = await getCredentialsPage(
+    page,
+    limit,
+    c.req.query("search") ?? "",
+  );
+  return c.json({
+    credentials,
+    page,
+    limit,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / limit)),
+  });
+});
+
+app.post("/credentials", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const body = await c.req.json().catch(() => null);
+  if (!body) return c.json({ error: "invalid body" }, 400);
+
+  try {
+    const credential = await createCredential({
+      key: body.key,
+      value: body.value,
+      description: body.description,
+    });
+    return c.json({ credential }, 201);
+  } catch (error) {
+    return handleCredentialError(c, error);
+  }
+});
+
+app.get("/credentials/:id", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+
+  const credential = await getCredential(id);
+  if (!credential) return c.json({ error: "Credential not found" }, 404);
+  return c.json({ credential });
+});
+
+app.put("/credentials/:id", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+
+  const body = await c.req.json().catch(() => null);
+  if (!body) return c.json({ error: "invalid body" }, 400);
+
+  try {
+    const credential = await updateCredential(id, {
+      value: body.value,
+      description: body.description,
+    });
+    if (!credential) return c.json({ error: "Credential not found" }, 404);
+    return c.json({ credential });
+  } catch (error) {
+    return handleCredentialError(c, error);
+  }
+});
+
+app.delete("/credentials/:id", async (c) => {
+  const unauthorized = checkApiKey(c);
+  if (unauthorized) return unauthorized;
+
+  const id = c.req.param("id");
+  if (!UUID_PATTERN.test(id)) {
+    return c.json({ error: "id must be a UUID" }, 400);
+  }
+
+  const deleted = await deleteCredential(id);
+  if (!deleted) return c.json({ error: "Credential not found" }, 404);
+  return c.json({ deleted: true, id });
 });
 
 app.post("/webhooks/:id_flow_request/run", async (c) => {

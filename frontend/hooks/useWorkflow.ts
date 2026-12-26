@@ -104,6 +104,8 @@ function useWorkflow() {
     } catch (error: any) {
       if (error.response instanceof AxiosError) {
         toast.error(error.response.data.error);
+      } else {
+        toast.error(error.message || "Failed to run the workflow");
       }
       setLogs([]);
     } finally {

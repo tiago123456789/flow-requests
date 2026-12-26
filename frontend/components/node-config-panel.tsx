@@ -482,18 +482,14 @@ export default function NodeConfigPanel({
               return (
                 <div key={property.name} className="space-y-2">
                   {propertyLabel}
-                  <textarea
-                    rows={5}
-                    cols={55}
+                  <VariableInput
+                    type="textarea"
+                    options={optionsMenu}
                     value={
                       config[property.name] || node.data[property.name] || ""
                     }
-                    onChange={(e) =>
-                      handleChange(property.name, e.target.value)
-                    }
-                  >
-                    {config[property.name]}
-                  </textarea>
+                    onChange={(value) => handleChange(property.name, value)}
+                  />
                 </div>
               );
             }

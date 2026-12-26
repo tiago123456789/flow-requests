@@ -132,6 +132,7 @@ Once connected, OpenCode can use the remote runner's built-in tools and any dyna
 | `register_mcp_server` | Connects to a third-party MCP server and imports its tools as proxy entries. Supports `http`, `stdio`, and `open-api` transports; returns an error if the server exposes no tools. |
 | `list_mcp_tools` | Lists available MCP tools (built-in and dynamic), optionally filtered by `server_name` or tool `name` (case-insensitive substring). Requires the admin API key. |
 | `get_skills_info` | Returns a short text describing the Flow Requests skills (guides for AI agents) with the remote link to download each one. Takes no parameters. |
+| `list_credentials` | Lists the names and descriptions of the saved credentials, never their values. Takes no parameters. |
 | `create_mcp_group` | Creates an MCP group with selected tools and returns its new `mg_...` token. A group token can only create groups using tools available to that group. |
 
 The `register_mcp_server` tool's `open-api` transport accepts an OpenAPI/Swagger spec URL and optional headers, and imports the spec's operations as MCP tools by running `@tyk-technologies/api-to-mcp` over stdio.
@@ -188,6 +189,25 @@ http://ip_or_domain_where_docker_running:7000/mcp?api-key=mg_group_token
 
 Requests with that token only list and invoke the group's selected tools. Updating a group changes the tools available to its existing token; resetting the token revokes the old token. Group tokens expire after one year.
 
+## Credentials
+
+Credentials are secrets shared by any number of flows. Create one in the frontend's **Credentials** page or through the API:
+
+```bash
+curl -X POST http://localhost:7000/credentials \
+  -H 'api-key: replace-with-a-secret-key' \
+  -H 'content-type: application/json' \
+  -d '{"key":"OpenAI token","value":"replace-with-the-secret","description":"Used by the support flows"}'
+```
+
+- **Key:** converted to uppercase without accents, with spaces replaced by underscores (`OpenAI token` becomes `OPENAI_TOKEN`). It cannot change after creation.
+- **Description:** optional, up to 255 characters. It is stored as plain text, so do not put secrets in it.
+- **Value:** encrypted with AES-256-GCM using `ENCRYPT_KEY` and a random IV. It is never returned; you can only replace it.
+
+Use it in any setting that accepts expressions, as `Bearer $credential.OPENAI_TOKEN` or inside an expression, as `{{$credential.OPENAI_TOKEN}}`. The runner loads the value on every run, so a replaced value applies from the next run. If a credential does not exist, the flow fails before its first step.
+
+Credentials only work in remote runs. If an external API returns the secret in its response, it is saved in the flow logs like any other output.
+
 ## HTTP routes
 
 Protected routes require the admin `api-key` header (or an `api-key` query parameter). The `/mcp` endpoint also accepts `mg_...` group tokens. Public form render and submit routes do not require an API key; creating a form does.
@@ -219,6 +239,11 @@ Protected routes require the admin `api-key` header (or an `api-key` query param
 | `POST /mcp-groups/:id/reset-token` | Replace the group token and return the new one. |
 | `POST /mcp-groups/:id/duplicate` | Create a new group (body `{ "name" }`) with the same tools as `:id` and return it with its new token. |
 | `DELETE /mcp-groups/:id/tools/:toolName` | Remove a tool from an MCP group. |
+| `GET /credentials` | List credentials by key, without their values. Paginated with `page` and `limit` (default 20, max 100); `search` filters by key. |
+| `POST /credentials` | Create a credential (body `{ "key", "value", "description" }`; `description` is optional). Returns 409 if the key exists. |
+| `GET /credentials/:id` | Return a credential's key, description and dates, without its value. |
+| `PUT /credentials/:id` | Replace a credential's `value`, `description` or both; omitted fields are kept. The key cannot change. |
+| `DELETE /credentials/:id` | Delete a credential. Flows that still use it fail until it is created again. |
 | `POST /webhooks/:id_flow_request/run` | Execute a saved flow request by UUID; requires `WEBHOOK_MODE=true`. |
 | `GET /metrics` | Expose Prometheus metrics for HTTP requests, MCP tool calls, and flow executions; no API key required. |
 | `/mcp` | MCP Streamable HTTP endpoint. Accepts the admin key or an `mg_...` group token. |

@@ -1,6 +1,8 @@
 import WorkflowEngine from "../workflow/workflow-engine.ts";
 import CustomNodeManager from "./custom-node-manager.util.ts";
 import PackageUtil from "./package.util.ts";
+import { rewriteCredentialReferences } from "./credential-references.util.ts";
+import { getCredentialValues } from "./credentials.util.ts";
 import {
   buildErrorLog,
   buildLogs,
@@ -56,10 +58,13 @@ export async function run(
 
     console.log("Starting flow-request now");
     const flowData = flow.data;
+    const { nodes, keys } = rewriteCredentialReferences(flowData.nodes);
+    const credentials = await getCredentialValues(keys);
     await workflowEngine.process(
       {
-        nodes: flowData.nodes,
+        nodes,
         envData: flowData.envData,
+        credentials,
       },
       requestData,
     );

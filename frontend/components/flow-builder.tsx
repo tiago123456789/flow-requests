@@ -50,6 +50,8 @@ import { DeletableEdge } from "./edges/deletable-edge";
 import { useRouter } from "next/navigation";
 import useWorkflow from "@/hooks/useWorkflow";
 import { updateRemoteFlow } from "@/hooks/useRemoteFlows";
+import { useSavedRemoteConfig } from "@/hooks/useRemoteConfig";
+import { fetchAllCredentialKeys } from "@/services/credentials.service";
 import Message from "@/types/message";
 import EnvData from "@/types/env-data";
 import TYPE_OPTION_MENU from "@/types/type-option-menu";
@@ -139,6 +141,37 @@ export default function FlowBuilder({
   const [optionsMenu, setOptionsMenu] = useState<Array<string>>(
     OptionMenuUtil.DEFAULT,
   );
+  const [credentialOptions, setCredentialOptions] = useState<string[]>([]);
+  const {
+    baseUrl: remoteBaseUrl,
+    apiKey: remoteApiKey,
+    isConfigured: isRemoteConfigured,
+  } = useSavedRemoteConfig();
+
+  // Loaded each time a node is opened, so new credentials show up right away.
+  const selectedNodeId = (selectedNode as { id: string } | null)?.id;
+  useEffect(() => {
+    if (!selectedNodeId) return;
+    if (!isRemoteConfigured) {
+      setCredentialOptions([]);
+      return;
+    }
+
+    let isCurrent = true;
+    fetchAllCredentialKeys(remoteBaseUrl, remoteApiKey)
+      .then((keys) => {
+        if (!isCurrent) return;
+        setCredentialOptions(keys.map((key) => `{{$credential.${key}}}`));
+      })
+      // Only the autocomplete depends on it: older or offline servers are fine.
+      .catch((error) => {
+        console.warn("Failed to load credentials:", error);
+        if (isCurrent) setCredentialOptions([]);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [selectedNodeId, isRemoteConfigured, remoteBaseUrl, remoteApiKey]);
 
   const {
     updateWorkflow,
@@ -915,7 +948,7 @@ export default function FlowBuilder({
         </div>
         {selectedNode && (
           <NodeConfigPanel
-            optionsMenu={optionsMenu}
+            optionsMenu={[...credentialOptions, ...optionsMenu]}
             node={selectedNode}
             onChange={onNodeConfigChange}
             onClose={closeConfigPanel}

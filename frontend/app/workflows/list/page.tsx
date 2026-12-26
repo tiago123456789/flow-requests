@@ -632,6 +632,9 @@ Output Constraint: By asking for "only raw JSON," you ensure the response is cle
               <DropdownMenuItem onClick={openRemoteConfig}>
                 Configure remote
               </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/credentials")}>
+                Credentials
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setIsListScheduledFlowsOpen(true)}>
                 Scheduled Flows
               </DropdownMenuItem>

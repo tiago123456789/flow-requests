@@ -72,6 +72,7 @@ class WorkflowEngine {
     workflowToProcess: {
       nodes: Array<{ [key: string]: any }>;
       envData: Array<{ [key: string]: any }>;
+      credentials?: Record<string, string>;
     },
     requestData: any,
     loopIndex: string = "",

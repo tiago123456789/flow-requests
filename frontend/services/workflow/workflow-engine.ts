@@ -6,6 +6,7 @@ import {
   NodeReturn,
 } from "core-package-mini-n8n";
 import CustomNodeManager from "../../utils/custom-node-manager.util";
+import { findCredentialKeys } from "../../utils/credential";
 import { faker } from "@faker-js/faker";
 
 import CodeNode from "./nodes/CodeNode";
@@ -76,6 +77,14 @@ class WorkflowEngine {
     requestData: any,
     loopIndex: string = "",
   ) {
+    // Credentials are only decrypted by the remote runner.
+    const credentialKeys = findCredentialKeys(workflowToProcess.nodes);
+    if (credentialKeys.length > 0) {
+      throw new Error(
+        `This flow uses credentials (${credentialKeys.join(", ")}). Run it remotely.`,
+      );
+    }
+
     this.state = { ...workflowToProcess };
     this.state.nodes = this.getWorkflowAsLinkedList(workflowToProcess);
     this.state.envData = {};
