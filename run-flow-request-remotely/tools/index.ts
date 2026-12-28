@@ -71,8 +71,7 @@ export function createLoggedTool(
 ) {
   return async (args: any) => {
     console.log(
-      `[${new Date().toISOString()}] [MCP-TOOL] [BEFORE] Calling "${toolName}" with arguments:`,
-      JSON.stringify(args),
+      `[${new Date().toISOString()}] [MCP-TOOL] [BEFORE] Calling "${toolName}".`,
     );
 
     const startTime = performance.now();

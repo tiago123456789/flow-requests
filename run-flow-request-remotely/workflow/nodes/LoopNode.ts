@@ -38,9 +38,6 @@ export default class LoopNode extends NodeBase {
       source = JSON.parse(source);
     } catch (error) {}
 
-    console.log(source);
-    console.log(source.length);
-
     const stepName = node.name;
     const steps: { [key: string]: any } = {
       [stepName]: {

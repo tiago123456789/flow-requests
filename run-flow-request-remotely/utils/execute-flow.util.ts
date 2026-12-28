@@ -27,7 +27,6 @@ export async function run(
   onLogs?: (logs: LogEntry[]) => void,
 ) {
   const requestData = { headers, body, query };
-  console.log("Received request data:", requestData);
   let workflowEngine: WorkflowEngine | undefined;
   let executionError: unknown = null;
 
