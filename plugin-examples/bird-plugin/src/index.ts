@@ -1,0 +1,195 @@
+import { RestPlugin, type RestDefinition } from "./rest-plugin";
+
+const definition: RestDefinition = {
+  name: "BirdPlugin",
+  description: "Send email, SMS and WhatsApp messages, verify users and look up numbers with Bird.",
+  aiDescription: "Send email, SMS and WhatsApp messages, verify users and look up numbers with Bird. Select an action, then fill in the settings that belong to it. Use customRequest for endpoints without a dedicated action.",
+  baseUrl: "https://{region}.platform.bird.com",
+  headers: {
+    Authorization: "Bearer {apiKey}",
+  },
+  defaultAction: "sendSms",
+  connection: ["apiKey", "region"],
+  requiredConnection: ["apiKey", "region"],
+  fields: {
+    apiKey: { label: "API key", info: "Bird API key.", secret: true },
+    region: {
+      label: "Region",
+      info: "Region of your workspace: the part between the underscores of the API key, such as eu1.",
+    },
+    toNumber: {
+      label: "To number",
+      info: "Recipient phone number in E.164 format, such as +5511999999999.",
+    },
+    text: { label: "Text", info: "Text of the message.", kind: "textarea" },
+    from: { label: "From", info: "Sender address, number or name." },
+    additionalFields: {
+      label: "Additional fields (JSON)",
+      info: "Optional JSON object with any other parameters the API accepts for this action.",
+      kind: "json",
+    },
+    messageId: { label: "Message ID", info: "ID of the message." },
+    to: { label: "To", info: "Recipient addresses.", kind: "list" },
+    subject: { label: "Subject", info: "Email subject." },
+    html: { label: "HTML", info: "HTML version of the email.", kind: "code" },
+    scheduledAt: { label: "Scheduled at", info: "When to send, in ISO 8601 format." },
+    template: {
+      label: "Template (JSON)",
+      info: "Bird template object with its name, language and components.",
+      kind: "json",
+    },
+    whatsappText: {
+      label: "Text (JSON)",
+      info: "WhatsApp text object, such as {\"body\":\"Hello\"}. Only allowed inside an open conversation.",
+      kind: "json",
+    },
+    recipient: {
+      label: "Recipient (JSON)",
+      info: "Verification target, such as {\"phone_number\":\"+5511999999999\"}.",
+      kind: "json",
+    },
+    verifyOptions: {
+      label: "Options (JSON)",
+      info: "Verification options such as channels.",
+      kind: "json",
+    },
+    code: { label: "Code", info: "Code the person typed." },
+    phoneNumber: { label: "Phone number", info: "Phone number in E.164 format." },
+    email: { label: "Email", info: "Email address." },
+    limit: { label: "Limit", info: "Maximum number of results to return.", kind: "number" },
+    requestMethod: {
+      label: "Request method",
+      info: "HTTP method for the custom request.",
+      kind: "select",
+      options: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      default: "GET",
+    },
+    requestPath: {
+      label: "Request path",
+      info: "Path on the service, starting with a slash, such as /v1/items.",
+    },
+    requestQuery: {
+      label: "Query (JSON)",
+      info: "Optional JSON object of query parameters.",
+      kind: "json",
+    },
+    requestBody: {
+      label: "Body (JSON)",
+      info: "Optional JSON body. Ignored for GET requests.",
+      kind: "json",
+    },
+  },
+  actions: {
+    sendSms: {
+      label: "Send SMS",
+      method: "POST",
+      path: "/v1/sms/messages",
+      body: { to: "toNumber", text: "text", from: "from" },
+      fields: ["toNumber", "text", "from", "additionalFields"],
+      required: ["toNumber", "text"],
+    },
+    getSms: {
+      label: "Get SMS",
+      method: "GET",
+      path: "/v1/sms/messages/{messageId}",
+      fields: ["messageId"],
+      required: ["messageId"],
+    },
+    sendEmail: {
+      label: "Send email",
+      method: "POST",
+      path: "/v1/email/messages",
+      body: {
+        from: "from",
+        to: "to",
+        subject: "subject",
+        html: "html",
+        text: "text",
+        scheduled_at: "scheduledAt",
+      },
+      fields: ["from", "to", "subject", "html", "text", "scheduledAt", "additionalFields"],
+      required: ["from", "to", "subject"],
+    },
+    getEmail: {
+      label: "Get email",
+      method: "GET",
+      path: "/v1/email/messages/{messageId}",
+      fields: ["messageId"],
+      required: ["messageId"],
+    },
+    cancelEmail: {
+      label: "Cancel scheduled email",
+      method: "POST",
+      path: "/v1/email/messages/{messageId}/cancel",
+      fields: ["messageId"],
+      required: ["messageId"],
+    },
+    sendWhatsapp: {
+      label: "Send WhatsApp message",
+      method: "POST",
+      path: "/v1/whatsapp/messages",
+      body: { to: "toNumber", from: "from", template: "template", text: "whatsappText" },
+      fields: ["toNumber", "from", "template", "whatsappText", "additionalFields"],
+      required: ["toNumber"],
+    },
+    getWhatsapp: {
+      label: "Get WhatsApp message",
+      method: "GET",
+      path: "/v1/whatsapp/messages/{messageId}",
+      fields: ["messageId"],
+      required: ["messageId"],
+    },
+    startVerification: {
+      label: "Send verification code",
+      method: "POST",
+      path: "/v1/verify/verifications",
+      body: { to: "recipient", options: "verifyOptions" },
+      fields: ["recipient", "verifyOptions", "additionalFields"],
+      required: ["recipient"],
+    },
+    checkVerification: {
+      label: "Check verification code",
+      method: "POST",
+      path: "/v1/verify/verifications/check",
+      body: { to: "recipient", code: "code" },
+      fields: ["recipient", "code", "additionalFields"],
+      required: ["recipient", "code"],
+    },
+    lookupPhone: {
+      label: "Look up phone number",
+      method: "POST",
+      path: "/v1/lookup/phone-number",
+      body: { phone_number: "phoneNumber" },
+      fields: ["phoneNumber", "additionalFields"],
+      required: ["phoneNumber"],
+    },
+    lookupEmail: {
+      label: "Look up email address",
+      method: "POST",
+      path: "/v1/lookup/email",
+      body: { email: "email" },
+      fields: ["email", "additionalFields"],
+      required: ["email"],
+    },
+    listNumbers: {
+      label: "List my numbers",
+      method: "GET",
+      path: "/v1/numbers",
+      query: { limit: "limit" },
+      fields: ["limit", "additionalFields"],
+    },
+    customRequest: {
+      label: "Custom API request",
+      method: "",
+      path: "",
+      fields: ["requestMethod", "requestPath", "requestQuery", "requestBody"],
+      required: ["requestMethod", "requestPath"],
+    },
+  },
+};
+
+class BirdPlugin extends RestPlugin {
+  protected readonly definition = definition;
+}
+
+export default BirdPlugin;

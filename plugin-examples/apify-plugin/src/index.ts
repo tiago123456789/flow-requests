@@ -1,0 +1,187 @@
+import { RestPlugin, type RestDefinition } from "./rest-plugin";
+
+const definition: RestDefinition = {
+  name: "ApifyPlugin",
+  description: "Run Apify Actors and tasks and read their datasets and key-value stores.",
+  aiDescription: "Run Apify Actors and tasks and read their datasets and key-value stores. Select an action, then fill in the settings that belong to it. Use customRequest for endpoints without a dedicated action.",
+  baseUrl: "https://api.apify.com/v2",
+  headers: {
+    Authorization: "Bearer {apiToken}",
+  },
+  defaultAction: "runActorAndGetItems",
+  connection: ["apiToken"],
+  requiredConnection: ["apiToken"],
+  fields: {
+    apiToken: { label: "API token", info: "Apify API token.", secret: true },
+    actorId: {
+      label: "Actor ID",
+      info: "Actor ID or username~actor-name, such as apify~web-scraper.",
+    },
+    timeout: { label: "Timeout", info: "Maximum run time in seconds.", kind: "number" },
+    memory: {
+      label: "Memory",
+      info: "Memory in megabytes, a power of 2 such as 1024.",
+      kind: "number",
+    },
+    limit: { label: "Limit", info: "Maximum number of results to return.", kind: "number" },
+    actorInput: { label: "Input (JSON)", info: "Input of the Actor.", kind: "json" },
+    waitForFinish: {
+      label: "Wait for finish",
+      info: "Seconds to wait for the run to finish, up to 60.",
+      kind: "number",
+    },
+    taskId: { label: "Task ID", info: "Actor task ID or username~task-name." },
+    startUrls: {
+      label: "Start URLs (JSON)",
+      info: "JSON array such as [{\"url\":\"https://example.com\"}].",
+      kind: "json",
+    },
+    maxPages: {
+      label: "Max pages",
+      info: "Maximum number of pages to crawl.",
+      kind: "number",
+      default: "1",
+    },
+    additionalFields: {
+      label: "Additional fields (JSON)",
+      info: "Optional JSON object with any other parameters the API accepts for this action.",
+      kind: "json",
+    },
+    runId: { label: "Run ID", info: "ID of the run." },
+    offset: { label: "Offset", info: "Number of results to skip.", kind: "number" },
+    datasetId: { label: "Dataset ID", info: "ID of the dataset." },
+    storeId: { label: "Store ID", info: "ID of the key-value store." },
+    recordKey: { label: "Record key", info: "Key of the record." },
+    recordValue: { label: "Value (JSON)", info: "JSON value to store.", kind: "json" },
+    requestMethod: {
+      label: "Request method",
+      info: "HTTP method for the custom request.",
+      kind: "select",
+      options: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      default: "GET",
+    },
+    requestPath: {
+      label: "Request path",
+      info: "Path on the service, starting with a slash, such as /v1/items.",
+    },
+    requestQuery: {
+      label: "Query (JSON)",
+      info: "Optional JSON object of query parameters.",
+      kind: "json",
+    },
+    requestBody: {
+      label: "Body (JSON)",
+      info: "Optional JSON body. Ignored for GET requests.",
+      kind: "json",
+    },
+  },
+  actions: {
+    runActorAndGetItems: {
+      label: "Run Actor and get results",
+      method: "POST",
+      path: "/acts/{actorId}/run-sync-get-dataset-items",
+      query: { timeout: "timeout", memory: "memory", limit: "limit" },
+      body: { "*": "actorInput" },
+      fields: ["actorId", "timeout", "memory", "limit", "actorInput"],
+      required: ["actorId"],
+    },
+    runActor: {
+      label: "Start Actor",
+      method: "POST",
+      path: "/acts/{actorId}/runs",
+      query: { timeout: "timeout", memory: "memory", waitForFinish: "waitForFinish" },
+      body: { "*": "actorInput" },
+      fields: ["actorId", "timeout", "memory", "waitForFinish", "actorInput"],
+      required: ["actorId"],
+    },
+    runTask: {
+      label: "Start Actor task",
+      method: "POST",
+      path: "/actor-tasks/{taskId}/runs",
+      query: { timeout: "timeout", memory: "memory", waitForFinish: "waitForFinish" },
+      body: { "*": "actorInput" },
+      fields: ["taskId", "timeout", "memory", "waitForFinish", "actorInput"],
+      required: ["taskId"],
+    },
+    scrapeWebsite: {
+      label: "Scrape website content",
+      method: "POST",
+      path: "/acts/apify~website-content-crawler/run-sync-get-dataset-items",
+      body: { startUrls: "startUrls", maxCrawlPages: "maxPages" },
+      fields: ["startUrls", "maxPages", "additionalFields"],
+      required: ["startUrls"],
+    },
+    getRun: {
+      label: "Get run",
+      method: "GET",
+      path: "/actor-runs/{runId}",
+      query: { waitForFinish: "waitForFinish" },
+      fields: ["runId", "waitForFinish"],
+      required: ["runId"],
+    },
+    getLastRun: {
+      label: "Get last run of an Actor",
+      method: "GET",
+      path: "/acts/{actorId}/runs/last",
+      fields: ["actorId", "additionalFields"],
+      required: ["actorId"],
+    },
+    abortRun: {
+      label: "Abort run",
+      method: "POST",
+      path: "/actor-runs/{runId}/abort",
+      fields: ["runId"],
+      required: ["runId"],
+    },
+    listRuns: {
+      label: "List runs",
+      method: "GET",
+      path: "/actor-runs",
+      query: { limit: "limit", offset: "offset" },
+      fields: ["limit", "offset", "additionalFields"],
+    },
+    getItems: {
+      label: "Get dataset items",
+      method: "GET",
+      path: "/datasets/{datasetId}/items",
+      query: { limit: "limit", offset: "offset" },
+      fields: ["datasetId", "limit", "offset", "additionalFields"],
+      required: ["datasetId"],
+    },
+    getRecord: {
+      label: "Get key-value store record",
+      method: "GET",
+      path: "/key-value-stores/{storeId}/records/{recordKey}",
+      fields: ["storeId", "recordKey"],
+      required: ["storeId", "recordKey"],
+    },
+    setRecord: {
+      label: "Save key-value store record",
+      method: "PUT",
+      path: "/key-value-stores/{storeId}/records/{recordKey}",
+      body: { "*": "recordValue" },
+      fields: ["storeId", "recordKey", "recordValue"],
+      required: ["storeId", "recordKey", "recordValue"],
+    },
+    listActors: {
+      label: "List my Actors",
+      method: "GET",
+      path: "/acts",
+      query: { limit: "limit", offset: "offset" },
+      fields: ["limit", "offset", "additionalFields"],
+    },
+    customRequest: {
+      label: "Custom API request",
+      method: "",
+      path: "",
+      fields: ["requestMethod", "requestPath", "requestQuery", "requestBody"],
+      required: ["requestMethod", "requestPath"],
+    },
+  },
+};
+
+class ApifyPlugin extends RestPlugin {
+  protected readonly definition = definition;
+}
+
+export default ApifyPlugin;

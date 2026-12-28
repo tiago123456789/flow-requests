@@ -1,0 +1,60 @@
+services:
+  app:
+    build: .
+    container_name: app
+    restart: unless-stopped
+    ports:
+      - "7000:7000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - .env
+    depends_on:
+      postgres_db:
+        condition: service_healthy
+      queue:
+        condition: service_healthy
+
+  postgres_db:
+    image: postgres:17-alpine
+    container_name: postgres_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flow_request_user
+      POSTGRES_PASSWORD: flow_request_password
+      POSTGRES_DB: flow_request_db
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-app_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  queue:
+    image: postgres:17-alpine
+    container_name: queue_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flow_request_user
+      POSTGRES_PASSWORD: flow_request_password
+      POSTGRES_DB: flow_request_queue_db
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - queue_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-app_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      
+volumes:
+  postgres_data:
+  queue_data:

@@ -1,0 +1,165 @@
+import { RestPlugin, type RestDefinition } from "./rest-plugin";
+
+const definition: RestDefinition = {
+  name: "PdfNoodlePlugin",
+  description: "Create PDFs from templates, HTML or Markdown and edit them with PDF Noodle, previously pdforge.",
+  aiDescription: "Create PDFs from templates, HTML or Markdown and edit them with PDF Noodle, previously pdforge. Select an action, then fill in the settings that belong to it. Use customRequest for endpoints without a dedicated action.",
+  baseUrl: "https://api.pdfnoodle.com/v1",
+  headers: {
+    Authorization: "Bearer {apiKey}",
+  },
+  defaultAction: "renderTemplate",
+  connection: ["apiKey"],
+  requiredConnection: ["apiKey"],
+  fields: {
+    apiKey: { label: "API key", info: "PDF Noodle API key.", secret: true },
+    designId: { label: "Template ID", info: "ID of the template." },
+    templateData: {
+      label: "Data (JSON)",
+      info: "Values for the template variables.",
+      kind: "json",
+      default: "{}",
+    },
+    additionalFields: {
+      label: "Additional fields (JSON)",
+      info: "Optional JSON object with any other parameters the API accepts for this action.",
+      kind: "json",
+    },
+    webhookUrl: { label: "Webhook URL", info: "Public URL that receives event notifications." },
+    html: { label: "HTML", info: "HTML to convert.", kind: "code" },
+    markdown: { label: "Markdown", info: "Markdown to convert.", kind: "textarea" },
+    pdfOptions: {
+      label: "PDF options (JSON)",
+      info: "Options such as {\"format\":\"A4\"}.",
+      kind: "json",
+    },
+    fileName: { label: "File name", info: "File name including the extension." },
+    urls: { label: "URLs", info: "Addresses of the PDFs, in order.", kind: "list" },
+    url: { label: "URL", info: "Public address of the PDF." },
+    interval: { label: "Interval", info: "Pages in each new file.", kind: "number", default: "1" },
+    compressLevel: {
+      label: "Compress level",
+      info: "How much to compress.",
+      kind: "select",
+      options: ["low", "medium", "high"],
+      default: "medium",
+    },
+    requestId: { label: "Request ID", info: "Request ID returned by an earlier action." },
+    requestMethod: {
+      label: "Request method",
+      info: "HTTP method for the custom request.",
+      kind: "select",
+      options: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+      default: "GET",
+    },
+    requestPath: {
+      label: "Request path",
+      info: "Path on the service, starting with a slash, such as /v1/items.",
+    },
+    requestQuery: {
+      label: "Query (JSON)",
+      info: "Optional JSON object of query parameters.",
+      kind: "json",
+    },
+    requestBody: {
+      label: "Body (JSON)",
+      info: "Optional JSON body. Ignored for GET requests.",
+      kind: "json",
+    },
+  },
+  actions: {
+    renderTemplate: {
+      label: "Create PDF from template",
+      method: "POST",
+      path: "/pdf/sync",
+      body: { templateId: "designId", data: "templateData" },
+      fields: ["designId", "templateData", "additionalFields"],
+      required: ["designId"],
+    },
+    renderTemplateAsync: {
+      label: "Create PDF from template in background",
+      method: "POST",
+      path: "/pdf/async",
+      body: { templateId: "designId", data: "templateData", webhook: "webhookUrl" },
+      fields: ["designId", "templateData", "webhookUrl", "additionalFields"],
+      required: ["designId", "webhookUrl"],
+    },
+    htmlToPdf: {
+      label: "HTML to PDF",
+      method: "POST",
+      path: "/html-to-pdf/sync",
+      body: { html: "html" },
+      fields: ["html", "additionalFields"],
+      required: ["html"],
+    },
+    htmlToPdfAsync: {
+      label: "HTML to PDF in background",
+      method: "POST",
+      path: "/html-to-pdf/async",
+      body: { html: "html", webhook: "webhookUrl" },
+      fields: ["html", "webhookUrl", "additionalFields"],
+      required: ["html", "webhookUrl"],
+    },
+    markdownToPdf: {
+      label: "Markdown to PDF",
+      method: "POST",
+      path: "/tools/convert-markdown-to-pdf",
+      body: { markdown: "markdown", pdfOptions: "pdfOptions", finalFilename: "fileName" },
+      fields: ["markdown", "pdfOptions", "fileName", "additionalFields"],
+      required: ["markdown"],
+    },
+    mergePdfs: {
+      label: "Merge PDFs",
+      method: "POST",
+      path: "/tools/merge-pdfs",
+      body: { urls: "urls", finalFilename: "fileName" },
+      fields: ["urls", "fileName", "additionalFields"],
+      required: ["urls"],
+    },
+    splitPdf: {
+      label: "Split PDF",
+      method: "POST",
+      path: "/tools/split-pdf",
+      body: { url: "url", interval: "interval", finalFilename: "fileName" },
+      constants: { splitMode: "intervals" },
+      fields: ["url", "interval", "fileName", "additionalFields"],
+      required: ["url", "interval"],
+    },
+    compressPdf: {
+      label: "Compress PDF",
+      method: "POST",
+      path: "/tools/compress-pdf",
+      body: { url: "url", compressLevel: "compressLevel", finalFilename: "fileName" },
+      fields: ["url", "compressLevel", "fileName", "additionalFields"],
+      required: ["url"],
+    },
+    getPdfStatus: {
+      label: "Get PDF status",
+      method: "GET",
+      path: "/pdf/status/{requestId}",
+      fields: ["requestId"],
+      required: ["requestId"],
+    },
+    getToolStatus: {
+      label: "Get tool status",
+      method: "GET",
+      path: "/tools/status/{requestId}",
+      fields: ["requestId"],
+      required: ["requestId"],
+    },
+    listTemplates: { label: "List templates", method: "GET", path: "/integration/templates", fields: [] },
+    customRequest: {
+      label: "Custom API request",
+      method: "",
+      path: "",
+      fields: ["requestMethod", "requestPath", "requestQuery", "requestBody"],
+      required: ["requestMethod", "requestPath"],
+    },
+  },
+};
+
+class PdfNoodlePlugin extends RestPlugin {
+  protected readonly definition = definition;
+}
+
+export default PdfNoodlePlugin;

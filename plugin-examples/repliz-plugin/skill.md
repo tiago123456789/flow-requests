@@ -1,0 +1,113 @@
+# Skill: Repliz Plugin
+
+**Name:** ReplizPlugin  
+**Version:** 1.0.0  
+**npm package:** repliz-plugin-flow-requests  
+**CDN (browser):** https://unpkg.com/repliz-plugin-flow-requests@1.0.0/dist/bundle.js  
+**CDN (server):** https://unpkg.com/repliz-plugin-flow-requests@1.0.0/dist/deno-bundle.js  
+**Library name:** ReplizPlugin
+
+---
+
+## Description
+
+Schedule social media content and answer comments and chats with Repliz. Set `action` first; it decides which other settings are used.
+
+## When to use this plugin
+
+- Schedule a post on a connected social account.
+- Read and answer comments or chats from several networks.
+- Get statistics of published content.
+
+## Connection settings
+
+| Setting | Type | Required | Description |
+|---|---|---|---|
+| `baseUrl` | text | yes | Repliz API URL. Default: `https://api.repliz.com`. |
+| `accessKey` | text | yes | Repliz access key. |
+| `secretKey` | text | yes | Repliz secret key. |
+
+## Actions (`action`)
+
+| Action | What it does | Request |
+|---|---|---|
+| `listAccounts` | List accounts | `GET /account` |
+| `schedulePost` (default) | Schedule post | `POST /schedule` |
+| `listSchedules` | List scheduled posts | `GET /schedule` |
+| `getSchedule` | Get scheduled post | `GET /schedule/{scheduleId}` |
+| `retrySchedule` | Retry scheduled post | `PUT /schedule/{scheduleId}/retry` |
+| `deleteSchedule` | Delete scheduled post | `DELETE /schedule/{scheduleId}` |
+| `listContent` | List published content | `GET /content` |
+| `getContentStatistics` | Get content statistics | `GET /content/{contentId}/statistic` |
+| `listComments` | List comments | `GET /comment` |
+| `replyToComment` | Reply to comment | `POST /comment/{commentId}` |
+| `listChats` | List chats | `GET /chat` |
+| `listChatMessages` | List messages of a chat | `GET /chat/{chatId}/message` |
+| `sendChatMessage` | Send chat message | `POST /chat/{chatId}/message` |
+| `customRequest` | Custom API request | Any path on the service |
+
+## Settings per action
+
+| Setting | Type | Used by | Description |
+|---|---|---|---|
+| `search` | text | `listAccounts`, `listSchedules`, `listContent`, `listComments`, `listChats` | Text to search for. |
+| `additionalFields` | json-editor | `listAccounts`, `schedulePost`, `listSchedules`, `listContent`, `listComments`, `replyToComment`, `listChats`, `listChatMessages`, `sendChatMessage` | Optional JSON object with any other parameters the API accepts for this action. JSON. |
+| `accountId` | text | `schedulePost` (required) | ID of the connected account. List accounts returns it. |
+| `scheduleAt` | text | `schedulePost` (required) | Publish time in ISO 8601 format. |
+| `contentType` | text | `schedulePost` (required) | Kind of post, such as text, image, video, album or reel. |
+| `title` | text | `schedulePost` | Title to show or save. |
+| `description` | textarea | `schedulePost` | Description text. |
+| `medias` | json-editor | `schedulePost` | JSON array of media objects in Repliz format. JSON. Default: `[]`. |
+| `accountIds` | text | `listSchedules`, `listContent`, `listComments`, `listChats` | Account IDs to filter by. Comma-separated or a JSON array. |
+| `statusFilter` | text | `listSchedules`, `listComments` | Only items with this status. |
+| `scheduleId` | text | `getSchedule` (required), `retrySchedule` (required), `deleteSchedule` (required) | ID of the scheduled post. |
+| `contentId` | text | `getContentStatistics` (required) | ID of the content. |
+| `commentId` | text | `replyToComment` (required) | ID of the comment. |
+| `message` | textarea | `replyToComment` (required), `sendChatMessage` (required) | Message text to send. |
+| `chatId` | text | `listChatMessages` (required), `sendChatMessage` (required) | ID of the chat. |
+| `requestMethod` | select | `customRequest` (required) | HTTP method for the custom request. One of `GET`, `POST`, `PUT`, `PATCH`, `DELETE`. Default: `GET`. |
+| `requestPath` | text | `customRequest` (required) | Path on the service, starting with a slash, such as /v1/items. |
+| `requestQuery` | json-editor | `customRequest` | Optional JSON object of query parameters. JSON. |
+| `requestBody` | json-editor | `customRequest` | Optional JSON body. Ignored for GET requests. JSON. |
+
+## Output shape
+
+`data` is the service's response, unchanged.
+
+```json
+{ "ok": true, "data": {} }
+```
+
+Failure: `{ "ok": false, "error": "Reason", "status": 401 }`. Missing or invalid settings throw instead.
+
+## How to reference output in downstream nodes
+
+- `{{this.state.steps.replizStep.output.ok}}` — whether the action succeeded
+- `{{this.state.steps.replizStep.output.data}}` — the full result
+- `{{this.state.steps.replizStep.output.error}}` — the error message on failure
+
+## Example flow snippet
+
+```json
+{
+  "type": "ReplizPlugin",
+  "name": "replizStep",
+  "setting": {
+    "action": "schedulePost",
+    "baseUrl": "{{this.state.envData.REPLIZ_BASE_URL}}",
+    "accessKey": "your-accessKey",
+    "secretKey": "{{this.state.envData.REPLIZ_SECRET_KEY}}",
+    "accountId": "{{this.state.steps.previous.output.data.accountId}}",
+    "scheduleAt": "{{this.state.steps.previous.output.data.scheduleAt}}",
+    "contentType": "{{this.state.steps.previous.output.data.contentType}}"
+  }
+}
+```
+
+## Constraints and caveats
+
+- If the service blocks browser requests (CORS), run the flow with `run-flow-request-remotely`.
+- Binary responses are returned as `{ base64, mimeType, fileName }`.
+- Keep credentials in environment variables, not in the flow.
+- `customRequest` always uses the configured base URL; only the path, query and JSON body can change.
+- `additionalFields` is merged into the JSON body, or into the query string for GET actions.
