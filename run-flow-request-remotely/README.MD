@@ -77,7 +77,7 @@ curl -H 'api-key: replace-with-a-secret-key' \
 
 ## MCP server
 
-Connect an MCP-compatible client to the Streamable HTTP endpoint `http://localhost:7000/mcp` and configure it to send the `api-key` header (or `api-key` query parameter) with either the admin `API_KEY` or an MCP group token. The admin key exposes every registered tool; an `mg_...` group token exposes only that group's selected tools.
+Connect an MCP-compatible client to the Streamable HTTP endpoint `http://localhost:7000/mcp` and configure it to send the `api-key` header with either the admin `API_KEY` or an MCP group token. The admin key exposes every registered tool; an `mg_...` group token exposes only that group's selected tools.
 
 MCP group tokens are signed JWTs with a one-year expiration and are stored in PostgreSQL so they can be revoked by resetting the group token or deleting the group.
 
@@ -86,17 +86,12 @@ MCP group tokens are signed JWTs with a one-year expiration and are stored in Po
 OpenCode can connect to the remote runner as a remote MCP server:
 
 1. Make sure the Docker host is reachable from the computer running OpenCode on port `7000`.
-2. Start the OpenCode MCP setup command:
+2. Add the server, replacing the host and API key with the values for your deployment:
 
    ```bash
-   opencode mcp add
-   ```
-
-3. Enter a name for the server, such as `flow-requests`, and choose **Remote** as the connection type.
-4. Enter the server URL below, replacing the host and API key with the values for your deployment:
-
-   ```text
-   http://ip_or_domain_where_docker_running:7000/mcp?api-key=value_from_api_key
+   opencode mcp add flow-requests \
+     --url 'http://ip_or_domain_where_docker_running:7000/mcp' \
+     --header 'api-key=value_from_api_key'
    ```
 
    For example, if OpenCode runs on the same computer as Docker, use `localhost` as the host. The `api-key` value must match the `API_KEY` environment variable configured for the container.
@@ -181,10 +176,11 @@ curl -X DELETE http://localhost:7000/mcp-groups/group-id/tools/run_flow_request 
   -H 'api-key: replace-with-a-secret-key'
 ```
 
-Connect an MCP client with the returned group token:
+Connect an MCP client with the returned group token in the `api-key` header:
 
 ```text
-http://ip_or_domain_where_docker_running:7000/mcp?api-key=mg_group_token
+URL:    http://ip_or_domain_where_docker_running:7000/mcp
+Header: api-key: mg_group_token
 ```
 
 Requests with that token only list and invoke the group's selected tools. Updating a group changes the tools available to its existing token; resetting the token revokes the old token. Group tokens expire after one year.
@@ -210,7 +206,7 @@ Credentials only work in remote runs. If an external API returns the secret in i
 
 ## HTTP routes
 
-Protected routes require the admin `api-key` header (or an `api-key` query parameter). The `/mcp` endpoint also accepts `mg_...` group tokens. Public form render and submit routes do not require an API key; creating a form does.
+Protected routes require the admin key in the `api-key` header; it is not accepted as a query parameter. The `/mcp` endpoint also accepts `mg_...` group tokens. Public form render and submit routes do not require an API key; creating a form does.
 
 | Method and route | Purpose |
 | --- | --- |

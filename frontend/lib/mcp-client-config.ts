@@ -41,6 +41,12 @@ export function buildMcpClientConfigs(
   const headers = { "api-key": token };
   const quotedUrl = shellQuote(url);
   const quotedHeader = shellQuote(`api-key: ${token}`);
+  // JSON strings are valid TOML basic strings.
+  const codexConfigLines = [
+    `[mcp_servers.${name}]`,
+    `url = ${JSON.stringify(url)}`,
+    `http_headers = { "api-key" = ${JSON.stringify(token)} }`,
+  ];
 
   return [
     {
@@ -65,14 +71,10 @@ export function buildMcpClientConfigs(
     {
       id: "codex",
       label: "Codex",
-      // `codex mcp add` has no header option, so the key goes in the query string.
-      command: `codex mcp add ${name} --url ${shellQuote(`${url}?api-key=${encodeURIComponent(token)}`)}`,
-      // JSON strings are valid TOML basic strings.
-      config: [
-        `[mcp_servers.${name}]`,
-        `url = ${JSON.stringify(url)}`,
-        `http_headers = { "api-key" = ${JSON.stringify(token)} }`,
-      ].join("\n"),
+      // `codex mcp add` has no header option, so append to the config file instead.
+      // Removing first avoids a duplicate table, which would make the file invalid.
+      command: `codex mcp remove ${name}; mkdir -p ~/.codex && printf '%s\\n' '' ${codexConfigLines.map(shellQuote).join(" ")} >> ~/.codex/config.toml`,
+      config: codexConfigLines.join("\n"),
       configLanguage: "TOML",
       configPath: "~/.codex/config.toml",
     },

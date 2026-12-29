@@ -248,14 +248,14 @@ export default function DocsPage() {
                   can connect to this endpoint and call the tool by name.
                 </p>
                 <p className="text-muted-foreground leading-7 mb-2">
-                  Connect via the <code className="bg-muted px-1 rounded text-sm">api-key</code> query parameter:
+                  Connect with your key in the <code className="bg-muted px-1 rounded text-sm">api-key</code> HTTP header:
                 </p>
                 <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto">
-                  {`http://your-server:7000/mcp?api-key=YOUR_API_KEY`}
+                  {`URL:    http://your-server:7000/mcp
+Header: api-key: YOUR_API_KEY`}
                 </pre>
                 <p className="text-muted-foreground leading-7 mt-3">
-                  Or pass it as the <code className="bg-muted px-1 rounded text-sm">api-key</code>{" "}
-                  HTTP header instead.
+                  The key is not accepted in the URL.
                 </p>
               </div>
 
@@ -270,9 +270,9 @@ export default function DocsPage() {
                 <p className="text-muted-foreground leading-7 mb-2">
                   Example — add the MCP server in OpenCode:
                 </p>
-                <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto mb-3 whitespace-pre">{`opencode mcp add
-# choose "Remote", then enter:
-# http://your-server:7000/mcp?api-key=YOUR_API_KEY`}</pre>
+                <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto mb-3 whitespace-pre">{`opencode mcp add flow-requests \\
+  --url 'http://your-server:7000/mcp' \\
+  --header 'api-key=YOUR_API_KEY'`}</pre>
                 <p className="text-muted-foreground leading-7">
                   The client will list every registered tool and can call them from
                   any agent conversation. To limit which tools a client can see, use{" "}
@@ -1068,15 +1068,14 @@ npm publish --access public`}</pre>
             </p>
             <p className="text-muted-foreground leading-7 mb-3">
               Pass the group token as the{" "}
-              <code className="bg-muted px-1 rounded text-sm">api-key</code> query parameter:
+              <code className="bg-muted px-1 rounded text-sm">api-key</code> header:
             </p>
             <pre className="bg-muted rounded-md p-4 text-sm overflow-x-auto mb-3">
-              {`http://your-server:7000/mcp?api-key=mg_group_token`}
+              {`URL:    http://your-server:7000/mcp
+Header: api-key: mg_group_token`}
             </pre>
             <p className="text-muted-foreground leading-7 mb-8">
-              Or pass it as the{" "}
-              <code className="bg-muted px-1 rounded text-sm">api-key</code> header. The client
-              will only list and invoke the group&apos;s selected tools.
+              The key is not accepted in the URL. The client will only list and invoke the group&apos;s selected tools.
             </p>
 
             <h3 className="text-xl font-semibold mb-3">Manage groups via API</h3>
@@ -1110,6 +1109,15 @@ curl -X DELETE http://localhost:7000/mcp-groups/GROUP_ID/tools/run_flow_request 
 
             <h3 className="text-xl font-semibold mb-3">Security notes</h3>
             <ul className="list-disc list-outside pl-5 text-muted-foreground leading-7 space-y-2">
+              <li>
+                Send the admin key and group tokens only in the{" "}
+                <code className="bg-muted px-1 rounded text-sm">api-key</code> header. Requests
+                with <code className="bg-muted px-1 rounded text-sm">api-key</code> only in the
+                URL query string get{" "}
+                <code className="bg-muted px-1 rounded text-sm">401 Unauthorized</code>. If a
+                client or webhook caller still uses the URL, move the key to the header and
+                reset it, since URLs can be stored in logs.
+              </li>
               <li>
                 Store group tokens securely. A token cannot be viewed again after
                 creation — reset the group token if you lose it.

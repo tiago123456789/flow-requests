@@ -276,13 +276,22 @@ curl -X POST http://localhost:7000/mcp-servers/import-tools \
 
 ### Connect an MCP client
 
-Configure the client with the remote MCP endpoint and the group token, either as the `api-key` query parameter:
+Configure the client with the remote MCP endpoint and send the group token in the `api-key` header:
 
 ```text
-http://ip_or_domain_where_docker_running:7000/mcp?api-key=mg_group_token
+URL:    http://ip_or_domain_where_docker_running:7000/mcp
+Header: api-key: mg_group_token
 ```
 
-or as the `api-key` header. For example, in OpenCode choose **Remote** during `opencode mcp add` and use the URL above. The client will only list and invoke the group's selected tools.
+The key is not accepted in the URL. For example, in OpenCode:
+
+```bash
+opencode mcp add flow-requests \
+  --url 'http://ip_or_domain_where_docker_running:7000/mcp' \
+  --header 'api-key=mg_group_token'
+```
+
+The client will only list and invoke the group's selected tools.
 
 ### Manage groups with the API
 
@@ -316,6 +325,7 @@ See the [remote runner documentation](run-flow-request-remotely/README.MD) for t
 
 ### Security notes
 
+- Send the admin key and group tokens only in the `api-key` header. Requests with `api-key` only in the URL query string get `401 Unauthorized`. If a client or webhook caller still uses the URL, move the key to the header and reset it, since URLs can be stored in logs.
 - Store group tokens securely. A token cannot be viewed again later; reset the group token if you lose it.
 - Updating a group's tools changes what its existing token can access.
 - Reset a token or delete a group to revoke access.

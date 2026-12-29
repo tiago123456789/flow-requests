@@ -109,7 +109,7 @@ app.use("/*", async (c, next) => {
 
 
 function getApiKey(c: any): string | undefined {
-  return c.req.header("api-key") || c.req.query("api-key");
+  return c.req.header("api-key");
 }
 
 function checkApiKey(c: any) {
